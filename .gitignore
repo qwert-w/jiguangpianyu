@@ -1,0 +1,4 @@
+# 调试截图与临时文件不入库
+screenshots/
+shots/
+*.log

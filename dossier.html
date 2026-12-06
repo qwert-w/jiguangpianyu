@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>一线牵 · 档案</title>
+<style>
+  :root{
+    --desk:#8f8a7d;
+    --desk-2:#7c776b;
+    --paper:#f7f2e5;
+    --paper-2:#efe8d7;
+    --ink:#23211c;
+    --ink-2:#4a463d;
+    --grey:#6f6a5f;
+    --red:#a83a2b;
+    --blue:#2f4b7c;
+    --manila:#d9c9a6;
+    --line:rgba(50,46,38,.28);
+    --mono:"Courier New","Consolas",monospace;
+    --cn:"FangSong","STFangsong","SimSun",serif;
+    --song:"Songti SC","STSong","SimSun",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--desk);color:var(--ink);overflow:hidden;font-family:var(--cn);-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  .grain{
+    position:fixed;inset:0;z-index:400;pointer-events:none;opacity:.26;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='170'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='170' height='170' filter='url(%23n)' opacity='0.45'/></svg>");
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:390;pointer-events:none;
+    background:radial-gradient(120% 95% at 50% 42%, transparent 40%, rgba(40,36,28,.42) 100%);
+  }
+
+  /* ============ 开屏 ============ */
+  .opening{
+    position:fixed;inset:0;z-index:300;display:grid;place-items:center;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 2px, transparent 2px 4px),
+      radial-gradient(90% 80% at 50% 40%, #989284 0%, #837e71 70%, #6f6a5f 100%);
+    transition:opacity 1s ease, visibility 1s;
+  }
+  .opening.gone{opacity:0;visibility:hidden;pointer-events:none}
+  .folder{
+    position:relative;width:min(560px,86vw);padding:0 0 42px;
+    background:var(--manila);border:1px solid rgba(80,66,40,.3);
+    box-shadow:0 40px 70px -40px rgba(20,16,10,.75), 0 2px 0 rgba(255,255,255,.25) inset;
+    transform:rotate(-1.2deg);
+    animation:folderIn 1.2s cubic-bezier(.2,.7,.2,1) both .2s;
+  }
+  .folder-tab{
+    position:absolute;left:26px;top:-26px;height:27px;padding:0 22px;
+    background:var(--manila);border:1px solid rgba(80,66,40,.3);border-bottom:0;
+    border-radius:6px 6px 0 0;display:flex;align-items:center;
+    font-family:var(--mono);font-size:9px;letter-spacing:.26em;color:#5f5137;
+  }
+  .folder-sheet{
+    margin:34px 24px 0;background:var(--paper);padding:38px 40px 42px;
+    box-shadow:0 2px 0 rgba(255,255,255,.6) inset, 0 18px 30px -26px rgba(30,24,14,.7);
+    position:relative;
+  }
+  .folder-sheet::before{
+    content:'';position:absolute;left:0;top:0;bottom:0;width:6px;
+    background:repeating-linear-gradient(0deg, rgba(168,58,43,.55) 0 2px, transparent 2px 8px);
+  }
+  .cover-row{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:1px solid rgba(50,46,38,.16);padding:9px 0;font-size:14px;letter-spacing:.06em}
+  .cover-row span{color:var(--grey);font-size:11px;letter-spacing:.3em}
+  .cover-row b{font-family:var(--mono);font-weight:400;font-size:14px}
+  .cover-title{
+    font-family:var(--song);font-size:clamp(26px,3vw,34px);letter-spacing:.14em;
+    margin:26px 0 14px;color:var(--ink);
+  }
+  .cover-note{font-size:13.5px;line-height:2.1;color:var(--ink-2);letter-spacing:.04em}
+  .cover-stamp{
+    position:absolute;right:34px;bottom:26px;border:2px solid rgba(168,58,43,.8);color:var(--red);
+    padding:7px 12px;font-family:var(--song);font-size:15px;letter-spacing:.34em;
+    transform:rotate(-8deg);opacity:.85;
+    outline:1px solid rgba(168,58,43,.6);outline-offset:3px;
+  }
+  .cover-btn{
+    margin-top:30px;padding:11px 28px;border:1px solid rgba(40,36,28,.5);
+    font-family:var(--mono);font-size:11px;letter-spacing:.42em;color:var(--ink);
+    background:transparent;transition:all .4s;
+  }
+  .cover-btn:hover{background:var(--ink);color:var(--paper)}
+  .open-foot{
+    position:absolute;left:0;right:0;bottom:34px;text-align:center;
+    font-family:var(--mono);font-size:9px;letter-spacing:.44em;color:rgba(40,36,28,.45);
+  }
+  .clasp{
+    position:absolute;right:-16px;top:50%;width:34px;height:64px;transform:translateY(-50%) rotate(2deg);
+  }
+  .clasp::before,.clasp::after{
+    content:'';position:absolute;left:0;width:34px;height:8px;background:#b8432f;border-radius:99px;
+    box-shadow:0 2px 4px rgba(60,20,10,.3);
+  }
+  .clasp::before{top:12px}
+  .clasp::after{bottom:12px}
+  .clasp i{
+    position:absolute;left:8px;top:16px;width:18px;height:32px;background:#d9c9a6;border:1px solid rgba(80,66,40,.4);
+    border-radius:3px;
+  }
+  @keyframes folderIn{from{opacity:0;transform:rotate(-3deg) translateY(18px)}to{opacity:1;transform:rotate(-1.2deg)}}
+
+  /* ============ 画布 ============ */
+  .stage{position:fixed;inset:0;overflow:hidden;background:
+    repeating-linear-gradient(0deg, rgba(60,54,42,.05) 0 1px, transparent 1px 34px),
+    radial-gradient(100% 80% at 50% 40%, #999385 0%, #8a8577 60%, #767064 100%)}
+  .viewport{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
+  .viewport.grabbing{cursor:grabbing}
+  .world{position:absolute;left:0;top:0;width:4400px;height:1800px;transform-origin:0 0;will-change:transform}
+  .world.smooth{transition:transform .9s cubic-bezier(.25,.8,.25,1)}
+  .world.intro{transition:transform 2.2s cubic-bezier(.16,.7,.2,1)}
+  .world svg.thread{position:absolute;left:0;top:0;width:4400px;height:1800px;overflow:visible}
+
+  .node{
+    position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:12px;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .tab{
+    position:relative;background:#e8e1ce;border:1px solid #b4a98d;padding:12px 18px 10px;
+    min-width:104px;text-align:center;
+    box-shadow:0 14px 22px -18px rgba(50,40,20,.85), 0 1px 0 rgba(255,255,255,.6) inset;
+    transition:transform .4s ease, background .4s;
+  }
+  .tab::before{
+    content:'';position:absolute;left:9px;right:9px;top:-8px;height:9px;
+    background:#e8e1ce;border:1px solid #b4a98d;border-bottom:0;border-radius:4px 4px 0 0;
+    transition:background .4s;
+  }
+  .tab .no{font-family:var(--mono);font-size:9px;letter-spacing:.28em;color:#7a6f57;display:block;margin-bottom:7px}
+  .tab .age{font-family:var(--song);font-size:29px;letter-spacing:.12em;color:var(--ink);display:block;line-height:1.1}
+  .tab .yr{font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:#7a6f57;display:block;margin-top:6px}
+  .node:hover .tab{transform:translateY(-5px);background:#f0e9d7}
+  .node:hover .tab::before{background:#f0e9d7}
+  .node.hero .tab{background:#f2ead6}
+  .node.hero .age{font-size:40px}
+  .node.now .tab{background:#f7f2e5;border-color:#a83a2b}
+  .node.now .tab::before{background:#f7f2e5;border-color:#a83a2b}
+  .node.now .age{color:var(--red);font-size:34px}
+  .node.now .no{color:var(--red)}
+  .node.future .tab{background:transparent;border-style:dashed;opacity:.66}
+  .node.future .tab::before{background:transparent;border-style:dashed;border-bottom:0}
+  .node.future .age{color:#4f4a40}
+  .node:hover .age{color:var(--red)}
+
+  .dphoto{
+    position:absolute;width:220px;background:#f4efe2;padding:8px 8px 34px;
+    box-shadow:0 26px 34px -24px rgba(40,30,14,.75);
+    transform:translate(-50%,-50%) rotate(var(--rot,-2deg));
+    transition:opacity .5s ease;
+  }
+  .dphoto img{display:block;width:100%;height:230px;object-fit:cover;background:#cfc6b2;
+    filter:grayscale(.55) sepia(.16) contrast(.98)}
+  .dphoto figcaption{
+    font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:#6f6552;
+    margin-top:8px;display:flex;justify-content:space-between;
+  }
+  .dphoto .clip{
+    position:absolute;top:-16px;left:24px;width:15px;height:42px;
+    border:2px solid #9c968a;border-radius:8px;transform:rotate(-7deg);
+  }
+  .dphoto .clip::after{
+    content:'';position:absolute;inset:4px 3px;border:2px solid #9c968a;border-radius:6px;
+  }
+  .lod-far .dphoto{opacity:.3}
+  .lod-far .sticky{opacity:.25}
+
+  .sticky{
+    position:absolute;width:172px;padding:16px 15px;background:#eee1ae;
+    font-family:var(--song);font-size:13.5px;line-height:1.85;color:#4a4232;
+    box-shadow:0 16px 24px -20px rgba(50,40,20,.8);
+    transform:translate(-50%,-50%) rotate(var(--rot,-3deg));
+  }
+  .sticky::before{
+    content:'';position:absolute;left:50%;top:-9px;width:56px;height:18px;margin-left:-28px;
+    background:rgba(190,175,140,.55);transform:rotate(2deg);
+  }
+
+  /* 顶栏 / HUD */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;
+    align-items:flex-start;padding:26px 40px;pointer-events:none;
+    opacity:0;transition:opacity 1s ease .4s;
+  }
+  body.ready .topbar{opacity:1}
+  .topbar > *{pointer-events:auto}
+  .brand{display:flex;align-items:center;gap:14px;background:rgba(247,242,229,.86);
+    padding:9px 14px;box-shadow:0 14px 24px -20px rgba(30,24,14,.8)}
+  .brand .stamp-sq{
+    width:30px;height:30px;border:1.5px solid var(--red);color:var(--red);
+    display:grid;place-items:center;font-family:var(--song);font-size:13px;flex:none;
+  }
+  .brand .name{font-family:var(--song);font-size:15px;letter-spacing:.3em}
+  .brand .sub{font-family:var(--mono);font-size:7.5px;letter-spacing:.32em;color:var(--grey);margin-top:5px}
+
+  .file-nav{display:flex;gap:2px;background:rgba(247,242,229,.8);padding:5px}
+  .file-nav button{
+    font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:#6f6552;
+    padding:7px 9px;border:1px solid transparent;transition:all .35s;
+  }
+  .file-nav button:hover{border-color:rgba(50,46,38,.3);color:var(--ink)}
+  .file-nav button.now{color:var(--red);border-color:rgba(168,58,43,.4)}
+  .file-nav button.future{opacity:.55}
+
+  .hud{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-between;
+    align-items:flex-end;padding:0 40px 30px;pointer-events:none;
+    opacity:0;transition:opacity 1s ease .8s;
+  }
+  body.ready .hud{opacity:1}
+  .hud > *{pointer-events:auto}
+  .zoom{display:flex;gap:8px;align-items:center}
+  .zbtn{
+    width:38px;height:38px;background:rgba(247,242,229,.92);border:1px solid rgba(50,46,38,.25);
+    font-family:var(--mono);font-size:15px;display:grid;place-items:center;
+    box-shadow:0 10px 18px -16px rgba(30,24,14,.8);transition:all .35s;
+  }
+  .zbtn:hover{background:var(--ink);color:var(--paper)}
+  .home{font-size:11px;letter-spacing:.26em;color:#3f3a31;padding:11px 8px;
+    background:rgba(247,242,229,.55);transition:color .3s}
+  .home:hover{color:var(--red)}
+  .hint{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:rgba(40,36,28,.62);padding-bottom:6px}
+  .legend{display:flex;gap:20px;background:rgba(247,242,229,.7);padding:9px 14px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:#4f4a40;align-items:center}
+  .legend i{display:inline-block;width:12px;height:12px;border:1px solid #6f6552;margin-right:7px;vertical-align:-2px}
+  .legend i.now{border-color:var(--red);background:rgba(168,58,43,.12)}
+  .legend i.fu{border-style:dashed;background:transparent}
+
+  /* ============ 专栏 ============ */
+  .column{
+    position:fixed;inset:0;z-index:100;overflow-y:auto;overflow-x:hidden;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 2px, transparent 2px 4px),
+      radial-gradient(90% 80% at 50% 30%, #969183 0%, #857f72 65%, #6f6a5f 100%);
+    opacity:0;visibility:hidden;transform:scale(1.01);
+    transition:opacity .55s ease, transform .65s cubic-bezier(.2,.7,.2,1), visibility .65s;
+  }
+  .column.open{opacity:1;visibility:visible;transform:none}
+  .inner{position:relative;max-width:980px;margin:0 auto;padding:38px 28px 120px}
+  .back{
+    position:sticky;top:20px;z-index:9;margin-left:2px;padding:9px 16px;
+    background:rgba(247,242,229,.92);border:1px solid rgba(50,46,38,.22);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;color:var(--ink-2);
+    box-shadow:0 12px 22px -18px rgba(30,24,14,.8);transition:all .35s;
+  }
+  .back:hover{background:var(--ink);color:var(--paper)}
+
+  .page{
+    position:relative;margin-top:18px;background:var(--paper);
+    padding:56px 62px 64px;
+    box-shadow:0 50px 90px -50px rgba(20,16,10,.85), 0 1px 0 rgba(255,255,255,.6) inset;
+    background-image:
+      radial-gradient(120% 90% at 100% 0%, rgba(206,190,158,.22), transparent 55%),
+      repeating-linear-gradient(0deg, transparent 0 27px, rgba(80,70,50,.035) 27px 28px);
+  }
+  .page::before{
+    content:'';position:absolute;left:34px;top:0;bottom:0;width:1px;
+    background:rgba(168,58,43,.22);
+  }
+  .file-head{display:flex;justify-content:space-between;align-items:flex-start;
+    border-bottom:2px solid var(--ink);padding-bottom:14px}
+  .file-title{font-family:var(--song);font-size:20px;letter-spacing:.3em}
+  .file-title span{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.36em;
+    color:var(--grey);margin-top:7px}
+  .file-no{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink-2);text-align:right}
+  .file-no b{font-weight:400;font-size:14px;display:block;margin-top:5px;letter-spacing:.14em}
+
+  .fields{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:26px;
+    border:1px solid rgba(50,46,38,.35);
+  }
+  .fields div{padding:12px 14px;border-right:1px solid rgba(50,46,38,.22)}
+  .fields div:last-child{border-right:0}
+  .fields label{display:block;font-size:10px;letter-spacing:.3em;color:var(--grey);margin-bottom:7px}
+  .fields b{font-family:var(--mono);font-weight:400;font-size:14px;letter-spacing:.08em;color:var(--ink)}
+  .fields b.cn{font-family:var(--cn);letter-spacing:.12em}
+
+  .doc-title{
+    margin:38px 0 8px;font-family:var(--song);font-size:clamp(30px,3.6vw,44px);
+    letter-spacing:.16em;font-weight:500;color:var(--ink);
+  }
+  .doc-kicker{font-size:12.5px;letter-spacing:.18em;color:var(--grey);margin-bottom:6px}
+
+  .stamp{
+    position:absolute;right:56px;top:196px;border:2px solid rgba(168,58,43,.78);color:var(--red);
+    padding:8px 13px;font-family:var(--song);font-size:16px;letter-spacing:.32em;
+    transform:rotate(-10deg);opacity:.8;outline:1px solid rgba(168,58,43,.55);outline-offset:3px;
+    pointer-events:none;z-index:2;
+  }
+  .stamp.blue{border-color:rgba(47,75,124,.7);color:var(--blue);outline-color:rgba(47,75,124,.5);
+    right:auto;left:58px;top:auto;bottom:70px;transform:rotate(5deg);font-size:13px;letter-spacing:.24em}
+
+  .sheet{display:grid;grid-template-columns:repeat(12,1fr);column-gap:34px;row-gap:42px;margin-top:34px}
+  .blk{grid-column:span 6;min-width:0;position:relative}
+
+  .b-typed{font-size:15px;line-height:2.05;letter-spacing:.03em;color:var(--ink-2)}
+  .b-typed h3{
+    font-family:var(--song);font-size:15px;font-weight:500;letter-spacing:.22em;color:var(--ink);
+    margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(50,46,38,.2);
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .b-typed h3 em{font-family:var(--mono);font-style:normal;font-size:9px;letter-spacing:.2em;color:var(--grey)}
+  .b-typed p + p{margin-top:10px}
+  .b-typed .indent{text-indent:2em}
+
+  .b-doc{border:1px solid rgba(50,46,38,.25);background:#fbf7ec;padding:10px 10px 12px;
+    transform:rotate(-1deg)}
+  .b-doc img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#d8cfba;
+    filter:grayscale(.5) sepia(.18) contrast(.98)}
+  .b-doc.portrait img{aspect-ratio:4/5}
+  .b-doc .cap{
+    margin-top:9px;display:flex;justify-content:space-between;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:#6f6552;
+  }
+  .b-doc .clip{
+    position:absolute;top:-15px;left:22px;width:15px;height:40px;
+    border:2px solid #9c968a;border-radius:8px;transform:rotate(-6deg);
+  }
+  .b-doc .clip::after{content:'';position:absolute;inset:4px 3px;border:2px solid #9c968a;border-radius:6px}
+
+  .b-copy{
+    background:#f4efe0;border:1px solid rgba(50,46,38,.34);padding:30px 30px 34px;position:relative;
+    box-shadow:0 22px 36px -32px rgba(40,30,14,.7);
+  }
+  .b-copy .ch{display:flex;justify-content:space-between;border-bottom:1px dashed rgba(50,46,38,.35);
+    padding-bottom:10px;margin-bottom:18px;font-family:var(--mono);font-size:9px;letter-spacing:.24em;color:var(--grey)}
+  .b-copy p{font-size:14.5px;line-height:2.1;color:var(--ink-2)}
+  .b-copy p + p{margin-top:10px}
+  .b-copy .sig{margin-top:22px;font-family:var(--cn);font-size:15px;color:var(--blue);
+    text-align:right;letter-spacing:.1em;transform:rotate(-2deg)}
+
+  .b-check h3{font-family:var(--song);font-size:14px;letter-spacing:.22em;font-weight:500;
+    margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(50,46,38,.2)}
+  .b-check ul{list-style:none}
+  .b-check li{display:flex;gap:12px;align-items:baseline;padding:9px 0;font-size:14px;color:var(--ink-2)}
+  .b-check .box{width:12px;height:12px;border:1px solid #6f6552;flex:none;position:relative;top:1px}
+  .b-check .box.on::after{
+    content:'';position:absolute;left:2px;top:2px;width:6px;height:6px;background:var(--ink);
+  }
+  .b-check li em{font-style:normal;margin-left:auto;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;color:var(--grey)}
+
+  .b-note{
+    background:#eee1ae;padding:18px 18px 20px;transform:rotate(-2deg);
+    box-shadow:0 18px 28px -24px rgba(40,30,14,.8);
+    font-family:var(--song);font-size:14px;line-height:1.95;color:#4a4232;
+  }
+  .b-note::before{
+    content:'';position:absolute;left:24px;top:-10px;width:54px;height:18px;
+    background:rgba(190,175,140,.6);transform:rotate(-2deg);
+  }
+  .b-note .tag{font-family:var(--mono);font-size:8px;letter-spacing:.24em;color:#7a6a45;
+    display:block;margin-bottom:8px}
+
+  .b-table table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .b-table th,.b-table td{
+    border:1px solid rgba(50,46,38,.28);padding:10px 12px;text-align:left;color:var(--ink-2);
+  }
+  .b-table th{font-family:var(--song);font-weight:500;letter-spacing:.18em;font-size:12px;
+    background:rgba(80,70,50,.06)}
+  .b-table td:first-child{font-family:var(--mono);font-size:10px;letter-spacing:.14em;width:96px;color:#5f5a4e}
+
+  .b-input{border:1px solid rgba(50,46,38,.3);padding:26px 26px 24px;background:#fbf7ec}
+  .b-input h3{font-family:var(--song);font-size:14px;letter-spacing:.22em;font-weight:500;
+    margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline}
+  .b-input h3 em{font-family:var(--mono);font-style:normal;font-size:8.5px;letter-spacing:.2em;color:var(--red)}
+  .b-input .row-line{font-size:14px;line-height:2;color:var(--ink-2);padding:7px 0;
+    border-bottom:1px solid rgba(50,46,38,.14)}
+  .b-input .row-line .t{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--grey);margin-right:12px}
+  .b-input .row{display:flex;gap:12px;margin-top:14px}
+  .b-input input{
+    flex:1;min-width:0;border:0;border-bottom:1px solid rgba(50,46,38,.35);background:transparent;
+    font-family:var(--cn);font-size:14.5px;padding:9px 2px;color:var(--ink);outline:none;
+  }
+  .b-input input:focus{border-color:var(--red)}
+  .b-input input::placeholder{color:#8a8478}
+  .b-input .go{font-family:var(--mono);font-size:9px;letter-spacing:.26em;color:var(--red);padding:8px 2px}
+
+  .b-blank{
+    border:1px dashed rgba(50,46,38,.4);min-height:150px;display:grid;place-items:center;
+    text-align:center;background:rgba(80,70,50,.03);
+  }
+  .b-blank .t{font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:#7a7568;line-height:2.4}
+
+  .b-quote{font-family:var(--song);font-size:clamp(19px,2vw,25px);line-height:2;letter-spacing:.08em;
+    color:var(--ink);padding-left:20px;border-left:2px solid rgba(168,58,43,.55)}
+  .b-quote cite{display:block;margin-top:14px;font-family:var(--mono);font-style:normal;
+    font-size:8.5px;letter-spacing:.24em;color:var(--grey)}
+
+  .page-foot{
+    margin-top:52px;padding-top:14px;border-top:1px solid rgba(50,46,38,.3);
+    display:flex;justify-content:space-between;align-items:flex-end;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:#6f6a5f;
+  }
+  .page-foot .sign{font-family:var(--cn);color:var(--blue);font-size:15px;
+    letter-spacing:.12em;transform:rotate(-2deg)}
+
+  @media (max-width:860px){
+    .topbar{padding:18px 18px}
+    .file-nav{display:none}
+    .hud{padding:0 18px 18px}
+    .hint,.legend{display:none}
+    .page{padding:34px 24px 46px}
+    .page::before{left:16px}
+    .fields{grid-template-columns:repeat(2,1fr)}
+    .fields div:nth-child(2){border-right:0}
+    .fields div:nth-child(-n+2){border-bottom:1px solid rgba(50,46,38,.22)}
+    .sheet{grid-template-columns:1fr;row-gap:36px}
+    .blk{grid-column:auto !important}
+    .stamp{right:26px;top:150px;font-size:13px}
+    .folder{padding-bottom:30px}
+    .folder-sheet{padding:28px 24px 34px;margin:30px 16px 0}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001s !important;transition-duration:.001s !important}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<section class="opening" id="opening">
+  <div class="folder">
+    <div class="folder-tab">PERSONAL FILE / 001</div>
+    <div class="folder-sheet">
+      <div class="cover-row"><span>姓 名</span><b>王 山 花</b></div>
+      <div class="cover-row"><span>建 档</span><b>1998</b></div>
+      <div class="cover-row"><span>状 态</span><b>持续 归档</b></div>
+      <p class="cover-title">一个人的档案</p>
+      <p class="cover-note">本档案记录一人一生，随其生长，不作外借。<br>每一岁为一卷，红绳系之，防止散佚。</p>
+      <button class="cover-btn" id="enterBtn">调 阅</button>
+      <span class="cover-stamp">私 人</span>
+    </div>
+    <span class="clasp"><i></i></span>
+  </div>
+  <p class="open-foot">一线牵 · 个人档案室</p>
+</section>
+
+<main class="stage">
+  <header class="topbar">
+    <div class="brand">
+      <span class="stamp-sq">档</span>
+      <span>
+        <div class="name">一线牵</div>
+        <div class="sub">PERSONAL RECORD OFFICE</div>
+      </span>
+    </div>
+    <nav class="file-nav" id="fileNav"></nav>
+  </header>
+
+  <div class="viewport" id="viewport">
+    <div class="world" id="world">
+      <svg class="thread" id="threadSvg" viewBox="0 0 4400 1800" aria-hidden="true"></svg>
+      <div id="nodes"></div>
+      <div id="photos"></div>
+      <div id="stickies"></div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="zoom">
+      <button class="zbtn" id="zoomOut">−</button>
+      <button class="zbtn" id="zoomIn">+</button>
+      <button class="home" id="homeBtn">回 到 在 办 卷</button>
+    </div>
+    <p class="hint">拖 动 案 卷 · 滚 轮 缩 放 · 点 击 卷 标 调 阅 那 一 卷</p>
+    <div class="legend">
+      <span><i></i>已归档</span>
+      <span><i class="now"></i>在办</span>
+      <span><i class="fu"></i>待建档</span>
+    </div>
+  </div>
+</main>
+
+<section class="column" id="column" aria-hidden="true"></section>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const IMG = (p, size = 'landscape_4_3') =>
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=' +
+  encodeURIComponent(p) + '&image_size=' + size;
+
+const P = {
+  yard: IMG('old chinese courtyard in summer, pomegranate tree, grey brick wall, harsh light, faded film photo', 'portrait_4_3'),
+  classroom: IMG('empty chinese high school classroom, wooden desks, tall windows, afternoon light, faded film photo'),
+  rain: IMG('rain on old window glass at night, blurred warm lights, film grain', 'portrait_4_3'),
+  bike: IMG('old bicycle against white wall, leaf shadows, summer, faded film photo'),
+  letter: IMG('handwritten letter, fountain pen, wooden desk, lamp, film grain, close up'),
+  station: IMG('small train station in winter, distant train, muted film photo'),
+  lamp: IMG('desk lamp in dark room, open notebook, warm light, film grain', 'portrait_4_3')
+};
+
+const NODES = [
+  { id: '5',  x: 170,  y: 1010, no: '01', label: '五岁', yr: '1998' },
+  { id: '10', x: 720,  y: 720,  no: '02', label: '十岁', yr: '2003' },
+  { id: '15', x: 1290, y: 920,  no: '03', label: '十五岁', yr: '2008', hero: true },
+  { id: '18', x: 1850, y: 640,  no: '04', label: '十八岁', yr: '2011' },
+  { id: '22', x: 2400, y: 860,  no: '05', label: '二十二岁', yr: '2015' },
+  { id: '25', x: 2940, y: 580,  no: '06', label: '此刻', yr: '2026', now: true },
+  { id: '30', x: 3470, y: 820,  no: '07', label: '三十岁', yr: '2031', future: true },
+  { id: '35', x: 3940, y: 620,  no: '08', label: '三十五岁', yr: '2036', future: true }
+];
+
+const PHOTOS = [
+  { x: 1060, y: 740, rot: -4, src: P.classroom, cap: '附件 03-2' },
+  { x: 1580, y: 1090, rot: 4, src: P.rain, cap: '附件 03-7' },
+  { x: 330, y: 1230, rot: 6, src: P.yard, cap: '口述补录' },
+  { x: 2290, y: 590, rot: -3, src: P.station, cap: '附件 05-1' },
+  { x: 610, y: 530, rot: 2, src: P.bike, cap: '附件 02-4' }
+];
+
+const STICKIES = [
+  { x: 470, y: 850, rot: -4, t: '石榴树还在。' },
+  { x: 1520, y: 640, rot: 3, t: '铁盒 = 书柜最下层。' },
+  { x: 2080, y: 1080, rot: -2, t: '伞借给谁，想不起来了。' },
+  { x: 2740, y: 760, rot: 2, t: '这一卷还没写完。' }
+];
+
+const COLUMNS = {
+  '5': {
+    no: '001-05', title: '院子里的石榴树', kicker: '首次建档 · 无影像资料（凭口述补录）',
+    fields: [['姓名', '王山花', 1], ['年龄', '5', 0], ['时间', '1998.07', 0], ['状态', '已归档', 1]],
+    stamp: '已 归 档',
+    blocks: [
+      { type: 'typed', span: 7, title: '一、事件记录', en: 'RECORD 01', paras: [
+        '1998年夏，本档案首次记录该对象。地点：老院子。',
+        '院内有一棵石榴树，高于屋檐。井水温度低，对象曾多次取水。傍晚常被家人唤回，返回时间约在日落后半小时。',
+        '备注：该时期无影像资料，以上内容由本人于 2019 年口述补录，真实性由其本人负责。'
+      ] },
+      { type: 'doc', span: 5, src: P.yard, cap: '附件 01', cap2: '补拍于 2019', portrait: true },
+      { type: 'check', span: 5, title: '可核实事项', items: [
+        ['院内石榴树', '已核实', 1], ['井水', '已核实', 1], ['蝉声', '口述', 0], ['傍晚回家', '已核实', 1]
+      ] },
+      { type: 'note', span: 4, tag: '口述 · 2019', text: '只记得亮。蝉声、井水、傍晚被叫回家，别的都过曝了。' },
+      { type: 'quote', span: 7, text: '那时候，一天很长。', cite: 'EXTRACT 01 / 1998' }
+    ]
+  },
+  '10': {
+    no: '001-10', title: '开始隐瞒', kicker: '本卷记录首次出现"擦除"行为',
+    fields: [['姓名', '王山花', 1], ['年龄', '10', 0], ['时间', '2003.09', 0], ['状态', '已归档', 1]],
+    stamp: '已 归 档',
+    blocks: [
+      { type: 'typed', span: 7, title: '一、行为记录', en: 'RECORD 02', paras: [
+        '2003年秋。对象在语文课本最后一页书写一名，随后以橡皮擦除。纸面破损，字迹仍可辨。',
+        '同月，对象开始使用带锁的日记本。该行为在后续卷宗中持续出现。'
+      ] },
+      { type: 'doc', span: 5, src: P.bike, cap: '附件 02-1', cap2: '2003' },
+      { type: 'check', span: 6, title: '该年常做之事', items: [
+        ['抄歌词', '三本', 1], ['走路上学', '约 20 分钟', 1], ['收集橡皮', '一整盒', 1], ['阳台看风筝', '春天', 0]
+      ] },
+      { type: 'table', span: 6, title: '时间对照', rows: [
+        ['2003.03', '抄歌词本第一册'], ['2003.06', '第一次独自走路上学'], ['2003.09', '课本末页事件'], ['2004.01', '寒假，风筝']
+      ] },
+      { type: 'quote', span: 8, text: '有些字写下来，是为了以后还能认出自己。', cite: 'EXTRACT 02' }
+    ]
+  },
+  '15': {
+    no: '001-15', title: '雨夜事件', kicker: '本卷含抄件一封、附件三件',
+    fields: [['姓名', '王山花', 1], ['年龄', '15', 0], ['时间', '2008.09.17', 0], ['状态', '已归档', 1]],
+    stamp: '已 归 档',
+    blocks: [
+      { type: 'typed', span: 7, title: '一、事件经过', en: 'RECORD 03', paras: [
+        '2008年9月17日，晚自习结束时降雨。对象将雨伞借与他人，自行返回宿舍，衣物尽湿。',
+        '当晚，对象于日记本第一页书写致"三年后的自己"之信件，折为四方，置于铁盒内，声明十八岁启封。',
+        '铁盒存放位置：书柜最下层。盒内另存公交车票一张、石榴半颗（后腐坏）。'
+      ] },
+      { type: 'doc', span: 5, src: P.classroom, cap: '附件 03-2', cap2: '教室第三排' },
+      { type: 'copy', span: 6, header: ['抄 件', 'COPY · 2008.09.17'], paras: [
+        '致三年后的我：你打开这封信的时候，应该已经高考完了吧。',
+        '我不知道你考去了哪里。今天下了很大的雨，我把伞借给了一个人，自己淋着回来。窗关不严，风把纸吹得很响。',
+        '若你过得好，别笑话我；若不好，也别怪自己。'
+      ], sign: '十五岁的我　（签名）' },
+      { type: 'check', span: 5, title: '二、盒内物品清单', items: [
+        ['半本日记（蓝墨）', '在', 1], ['公交车票一张', '2 元', 1], ['借来的笔', '未还', 0], ['石榴半颗', '已坏', 1]
+      ] },
+      { type: 'note', span: 4, tag: '旁注', text: '灯管有一根总在闪。前排转笔，后排睡觉。草稿纸上写的话，后来没再看。' },
+      { type: 'quote', span: 8, text: '有些话，要等很多年才显影。', cite: 'EXTRACT 03 / 2019' },
+      { type: 'doc', span: 4, src: P.letter, cap: '附件 03-8', cap2: '铁盒内' }
+    ]
+  },
+  '18': {
+    no: '001-18', title: '启封', kicker: '铁盒开启 · 抄件与原件比对无误',
+    fields: [['姓名', '王山花', 1], ['年龄', '18', 0], ['时间', '2011.06', 0], ['状态', '已归档', 1]],
+    stamp: '已 归 档',
+    blocks: [
+      { type: 'typed', span: 7, title: '一、启封记录', en: 'RECORD 04', paras: [
+        '2011年6月，高考结束当日，对象启封铁盒。信件完好，字迹清晰。',
+        '对象未在当日作出答复。据其自述，"那天没有回答，后来很多年也没有"。',
+        '本卷附毕业照一张，拍摄于启封前三日。'
+      ] },
+      { type: 'doc', span: 5, src: P.classroom, cap: '附件 04-1', cap2: '2011.06' },
+      { type: 'quote', span: 8, text: '原来十八岁没有想象中那么了不起，只是从那天起，路要自己选了。', cite: 'EXTRACT 04' },
+      { type: 'blank', span: 4, text: 'UNFILED\n夏天剩下的空白' }
+    ]
+  },
+  '22': {
+    no: '001-22', title: '离乡', kicker: '首次迁出原籍 · 事件表一页',
+    fields: [['姓名', '王山花', 1], ['年龄', '22', 0], ['时间', '2015', 0], ['状态', '已归档', 1]],
+    stamp: '已 归 档',
+    blocks: [
+      { type: 'table', span: 7, title: '一、事件表', rows: [
+        ['2015.06', '毕业，宿舍清空'], ['2015.07', '迁入第一间出租屋，窗朝邻墙'],
+        ['2015.09', '首次加班至凌晨'], ['2015.12', '独自观影，散场下雪']
+      ] },
+      { type: 'doc', span: 5, src: P.station, cap: '附件 05-1', cap2: '第一次远行' },
+      { type: 'typed', span: 6, title: '二、备注', en: 'NOTE', paras: [
+        '工位狭小，设备陈旧。午餐标准十二元。',
+        '对象自述：那时总觉得日子会很快好起来，也确实很快，只是方式与预期不同。'
+      ] },
+      { type: 'quote', span: 5, text: '一个人吃饭的时候，我学会了给自己倒一杯水。', cite: 'EXTRACT 05' }
+    ]
+  },
+  '25': {
+    no: '001-25', title: '在办', kicker: '本卷尚未归档 · 可随时增补',
+    fields: [['姓名', '王山花', 1], ['年龄', '—', 0], ['时间', '2026', 0], ['状态', '在办', 1]],
+    stamp: '在 办',
+    blocks: [
+      { type: 'input', span: 7, title: '一、新增记录', en: 'PENDING', rows: [
+        ['21:40', '今天路过一棵石榴树，站了一会儿。'],
+        ['22:05', '翻到十五岁那卷，想给那时候的自己回一封信。']
+      ] },
+      { type: 'typed', span: 5, title: '二、说明', en: 'NOTE', paras: [
+        '本卷仍在办理中，内容可随时增补、涂改、划掉。',
+        '写一句话即可，档案室会把它系在这条线上。'
+      ] },
+      { type: 'doc', span: 5, src: P.lamp, cap: '附件 06-1', cap2: '此刻', portrait: true },
+      { type: 'quote', span: 7, text: '还没有发生的事，先空着，也是一种记录。', cite: 'EXTRACT 06 / NOW' }
+    ]
+  },
+  '30': {
+    no: '001-30', title: '待建档', kicker: '本卷尚未产生内容',
+    future: true,
+    fields: [['姓名', '王山花', 1], ['年龄', '30', 0], ['时间', '2031', 0], ['状态', '待建档', 1]],
+    stamp: '待 建 档',
+    blocks: [
+      { type: 'blank', span: 6, text: '待 建 档\n本卷留空，等它自己长出来' },
+      { type: 'check', span: 6, title: '拟归档事项', items: [
+        ['一个人去看一次海', '拟办', 0], ['把日记写完一本', '拟办', 0], ['学会一道拿手菜', '拟办', 0]
+      ] },
+      { type: 'quote', span: 8, text: '档案还没有写到这里，所以现在说什么都算数。', cite: 'PENDING 07' }
+    ]
+  },
+  '35': {
+    no: '001-35', title: '更远的一卷', kicker: '待建档 · 空卷',
+    future: true,
+    fields: [['姓名', '王山花', 1], ['年龄', '35', 0], ['时间', '2036', 0], ['状态', '待建档', 1]],
+    stamp: '待 建 档',
+    blocks: [
+      { type: 'blank', span: 7, text: '待 建 档\n更远的一卷，先留白' },
+      { type: 'check', span: 5, title: '也许', items: [
+        ['还在用这个本子', '希望', 0], ['还记得十五岁的雨', '希望', 0], ['有一间朝南的房间', '希望', 0]
+      ] },
+      { type: 'quote', span: 9, text: '线还没有画到这里，所以现在说什么都算数。', cite: 'PENDING 08' }
+    ]
+  }
+};
+
+/* ================= 画布 ================= */
+const worldEl = $('#world');
+const viewportEl = $('#viewport');
+const columnEl = $('#column');
+
+function stringPath(pts) {
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const mx = (a.x + b.x) / 2;
+    const my = Math.max(a.y, b.y) + 42;
+    d += ` Q ${mx} ${my} ${b.x} ${b.y}`;
+  }
+  return d;
+}
+
+const nowIndex = NODES.findIndex(n => n.now);
+const pastPts = [{ x: -140, y: 1080 }, { x: 10, y: 1030 }].concat(NODES.slice(0, nowIndex + 1));
+const futurePts = NODES.slice(nowIndex).concat([{ x: 4360, y: 500 }]);
+
+let svg = '';
+svg += `<path d="${stringPath(pastPts)}" fill="none" stroke="rgba(168,58,43,.72)" stroke-width="1.6"/>`;
+svg += `<path d="${stringPath(futurePts)}" fill="none" stroke="rgba(168,58,43,.38)" stroke-width="1.6" stroke-dasharray="4 8"/>`;
+NODES.forEach(n => {
+  svg += `<circle cx="${n.x}" cy="${n.y}" r="5" fill="#8f8a7d" stroke="rgba(60,50,30,.45)" stroke-width="1"/>`;
+});
+$('#threadSvg').innerHTML = svg;
+
+$('#nodes').innerHTML = NODES.map(n => `
+  <button class="node ${n.hero ? 'hero' : ''} ${n.now ? 'now' : ''} ${n.future ? 'future' : ''}"
+          data-id="${n.id}" style="left:${n.x}px;top:${n.y}px" aria-label="调阅${n.label}">
+    <span class="tab">
+      <span class="no">卷 ${n.no}</span>
+      <span class="age">${n.label}</span>
+      <span class="yr">${n.yr}</span>
+    </span>
+  </button>
+`).join('');
+
+$('#photos').innerHTML = PHOTOS.map(p => `
+  <figure class="dphoto" style="left:${p.x}px;top:${p.y}px;--rot:${p.rot}deg">
+    <span class="clip"></span>
+    <img src="${p.src}" alt="" loading="lazy">
+    <figcaption><span>${p.cap}</span><span>一线牵</span></figcaption>
+  </figure>
+`).join('');
+
+$('#stickies').innerHTML = STICKIES.map(s => `
+  <div class="sticky" style="left:${s.x}px;top:${s.y}px;--rot:${s.rot}deg">${s.t}</div>
+`).join('');
+
+$('#fileNav').innerHTML = NODES.map(n => `
+  <button class="${n.now ? 'now' : ''} ${n.future ? 'future' : ''}" data-id="${n.id}">${n.no}</button>
+`).join('');
+
+/* ================= 视图 ================= */
+const view = { s: 0.5, x: 0, y: 0 };
+let savedView = { ...view };
+const nowNode = NODES.find(n => n.now);
+const MIN_S = 0.24, MAX_S = 2.4;
+
+function applyView(smooth, intro) {
+  worldEl.classList.toggle('smooth', !!smooth && !intro);
+  worldEl.classList.toggle('intro', !!intro);
+  worldEl.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  worldEl.classList.toggle('lod-far', view.s < 0.4);
+}
+function centerOn(node, scale, smooth = true) {
+  const r = viewportEl.getBoundingClientRect();
+  view.s = Math.min(MAX_S, Math.max(MIN_S, scale));
+  view.x = r.width / 2 - node.x * view.s;
+  view.y = r.height / 2 - node.y * view.s;
+  applyView(smooth);
+}
+function zoomAt(cx, cy, next, smooth = false) {
+  const s = Math.min(MAX_S, Math.max(MIN_S, next));
+  const k = s / view.s;
+  view.x = cx - (cx - view.x) * k;
+  view.y = cy - (cy - view.y) * k;
+  view.s = s;
+  applyView(smooth);
+}
+
+/* ================= 拖拽 / 缩放 ================= */
+const pointers = new Map();
+let dragging = false, moved = false, last = { x: 0, y: 0 }, pinch = 0, pMid = null;
+
+viewportEl.addEventListener('pointerdown', e => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    dragging = true; moved = false; last = { x: e.clientX, y: e.clientY };
+    viewportEl.classList.add('grabbing');
+    worldEl.classList.remove('intro');
+  }
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinch = Math.hypot(a.x - b.x, a.y - b.y);
+    pMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+});
+window.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const r = viewportEl.getBoundingClientRect();
+    if (pinch > 0) {
+      zoomAt(mid.x - r.left, mid.y - r.top, view.s * (d / pinch));
+      view.x += mid.x - pMid.x; view.y += mid.y - pMid.y; applyView(false);
+    }
+    pinch = d; pMid = mid; moved = true;
+  } else if (dragging) {
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    view.x += dx; view.y += dy;
+    last = { x: e.clientX, y: e.clientY };
+    applyView(false);
+  }
+});
+window.addEventListener('pointerup', e => {
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) { dragging = false; viewportEl.classList.remove('grabbing'); }
+  if (pointers.size === 1) { const [a] = [...pointers.values()]; last = { x: a.x, y: a.y }; pinch = 0; }
+});
+viewportEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = viewportEl.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, view.s * Math.exp(-e.deltaY * 0.0013));
+}, { passive: false });
+
+/* ================= 专栏 ================= */
+let timer = null;
+function openColumn(id) {
+  const node = NODES.find(n => n.id === id);
+  if (!node || !COLUMNS[id]) return;
+  savedView = { ...view };
+  centerOn(node, 1.5);
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    renderColumn(id);
+    columnEl.classList.add('open');
+    columnEl.setAttribute('aria-hidden', 'false');
+    columnEl.scrollTop = 0;
+  }, 420);
+}
+function closeColumn() {
+  columnEl.classList.remove('open');
+  columnEl.setAttribute('aria-hidden', 'true');
+  Object.assign(view, savedView);
+  applyView(true);
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (!columnEl.classList.contains('open')) columnEl.innerHTML = ''; }, 800);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeColumn();
+  if (e.key === '+' || e.key === '=') zoomAt(innerWidth / 2, innerHeight / 2, view.s * 1.3);
+  if (e.key === '-' || e.key === '_') zoomAt(innerWidth / 2, innerHeight / 2, view.s / 1.3);
+});
+
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function renderBlock(b) {
+  const span = `grid-column:span ${b.span || 6}`;
+  switch (b.type) {
+    case 'typed':
+      return `<section class="blk b-typed" style="${span}">
+        <h3>${esc(b.title)}<em>${esc(b.en || '')}</em></h3>
+        ${b.paras.map(p => `<p class="indent">${esc(p)}</p>`).join('')}
+      </section>`;
+    case 'doc':
+      return `<figure class="blk b-doc ${b.portrait ? 'portrait' : ''}" style="${span}">
+        <span class="clip"></span>
+        <img src="${b.src}" alt="" loading="lazy">
+        <div class="cap"><span>${esc(b.cap || '')}</span><span>${esc(b.cap2 || '')}</span></div>
+      </figure>`;
+    case 'copy':
+      return `<section class="blk b-copy" style="${span}">
+        <div class="ch"><span>${esc(b.header[0])}</span><span>${esc(b.header[1])}</span></div>
+        ${b.paras.map(p => `<p>${esc(p)}</p>`).join('')}
+        <p class="sig">${esc(b.sign)}</p>
+      </section>`;
+    case 'check':
+      return `<section class="blk b-check" style="${span}">
+        <h3>${esc(b.title)}</h3>
+        <ul>${b.items.map(([t, m, on]) => `<li><span class="box ${on ? 'on' : ''}"></span><span>${esc(t)}</span><em>${esc(m || '')}</em></li>`).join('')}</ul>
+      </section>`;
+    case 'note':
+      return `<div class="blk b-note" style="${span}">
+        <span class="tag">${esc(b.tag || '旁注')}</span>${esc(b.text)}
+      </div>`;
+    case 'table':
+      return `<section class="blk b-table" style="${span}">
+        <div class="b-typed"><h3>${esc(b.title)}<em>INDEX</em></h3></div>
+        <table><tbody>${b.rows.map(([d, t]) => `<tr><td>${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table>
+      </section>`;
+    case 'input':
+      return `<section class="blk b-input" style="${span}">
+        <h3>${esc(b.title)}<em>${esc(b.en || '')}</em></h3>
+        <div id="noteList">
+          ${b.rows.map(([t, x]) => `<div class="row-line"><span class="t">${esc(t)}</span>${esc(x)}</div>`).join('')}
+        </div>
+        <div class="row">
+          <input id="noteInput" maxlength="60" placeholder="增补一条记录…" aria-label="增补一条记录">
+          <button class="go" id="noteBtn">登 记</button>
+        </div>
+      </section>`;
+    case 'blank':
+      return `<div class="blk b-blank" style="${span}">
+        <div class="t">${esc(b.text).replace(/\n/g, '<br>')}</div>
+      </div>`;
+    case 'quote':
+      return `<blockquote class="blk b-quote" style="${span}">
+        ${esc(b.text)}${b.cite ? `<cite>${esc(b.cite)}</cite>` : ''}
+      </blockquote>`;
+    default: return '';
+  }
+}
+
+function renderColumn(id) {
+  const c = COLUMNS[id];
+  columnEl.className = 'column';
+  columnEl.innerHTML = `
+    <div class="inner">
+      <button class="back" id="backBtn">← 返 回 档 案 柜</button>
+      <article class="page">
+        <header class="file-head">
+          <div class="file-title">个人档案<span>PERSONAL RECORD</span></div>
+          <div class="file-no">编号 FILE NO.<b>${esc(c.no)}</b></div>
+        </header>
+
+        <div class="fields">
+          ${c.fields.map(([k, v, cn]) => `<div><label>${esc(k)}</label><b class="${cn ? 'cn' : ''}">${esc(v)}</b></div>`).join('')}
+        </div>
+
+        <h1 class="doc-title">${esc(c.title)}</h1>
+        <p class="doc-kicker">${esc(c.kicker)}</p>
+
+        <span class="stamp">${esc(c.stamp)}</span>
+
+        <div class="sheet">${c.blocks.map(renderBlock).join('')}</div>
+
+        <footer class="page-foot">
+          <span>本页共一页 · 归档人：王山花 · 一线牵档案室</span>
+          <span class="sign">王山花</span>
+        </footer>
+        <span class="stamp blue">私 密</span>
+      </article>
+    </div>`;
+  $('#backBtn', columnEl).addEventListener('click', closeColumn);
+  bindNote();
+}
+
+function bindNote() {
+  const input = $('#noteInput', columnEl), btn = $('#noteBtn', columnEl), list = $('#noteList', columnEl);
+  if (!input || !btn || !list) return;
+  const add = () => {
+    const v = input.value.trim();
+    if (!v) return;
+    const d = new Date();
+    const t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const p = document.createElement('div');
+    p.className = 'row-line';
+    p.innerHTML = `<span class="t">${t}</span>${esc(v)}`;
+    list.appendChild(p);
+    input.value = '';
+    input.focus();
+  };
+  btn.addEventListener('click', add);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+}
+
+document.addEventListener('click', e => {
+  const node = e.target.closest('.node');
+  if (node) { if (!moved) openColumn(node.dataset.id); return; }
+  const chip = e.target.closest('.file-nav button');
+  if (chip) openColumn(chip.dataset.id);
+});
+
+$('#zoomIn').addEventListener('click', () => {
+  const r = viewportEl.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, view.s * 1.35, true);
+});
+$('#zoomOut').addEventListener('click', () => {
+  const r = viewportEl.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, view.s / 1.35, true);
+});
+$('#homeBtn').addEventListener('click', () => centerOn(nowNode, 0.52));
+
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  $('#opening').classList.add('gone');
+  document.body.classList.add('ready');
+  const r = viewportEl.getBoundingClientRect();
+  view.s = 0.24;
+  view.x = r.width / 2 - nowNode.x * view.s;
+  view.y = r.height / 2 - nowNode.y * view.s;
+  applyView(false);
+  setTimeout(() => {
+    centerOn(nowNode, 0.52);
+    worldEl.classList.add('intro');
+  }, 80);
+}
+$('#enterBtn').addEventListener('click', start);
+document.addEventListener('keydown', e => {
+  if (!started && (e.key === 'Enter' || e.key === ' ')) start();
+});
+setTimeout(() => { if (!started) start(); }, 11000);
+
+window.addEventListener('load', () => {
+  const r = viewportEl.getBoundingClientRect();
+  view.s = 0.52;
+  view.x = r.width / 2 - nowNode.x * view.s;
+  view.y = r.height / 2 - nowNode.y * view.s;
+  applyView(false);
+});
+</script>
+</body>
+</html>

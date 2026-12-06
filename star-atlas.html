@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>一线牵 · 星图</title>
+<style>
+  :root{
+    --sky:#070d18;
+    --sky-2:#0a1424;
+    --sky-3:#0e1b30;
+    --gold:#c2a367;
+    --gold-dim:#7f6c48;
+    --pale:#ded6c2;
+    --dim:#7f8a9e;
+    --line:rgba(194,163,103,.26);
+    --serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+    --mono:"Optima","Palatino Linotype","Times New Roman",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--sky);color:var(--pale);overflow:hidden;
+    font-family:var(--serif);-webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  .grain{
+    position:fixed;inset:0;z-index:400;pointer-events:none;opacity:.22;mix-blend-mode:screen;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.4'/></svg>");
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:390;pointer-events:none;
+    background:radial-gradient(115% 90% at 50% 45%, transparent 35%, rgba(2,5,10,.8) 100%);
+  }
+
+  /* ================= 开屏 ================= */
+  .opening{
+    position:fixed;inset:0;z-index:300;overflow:hidden;
+    background:radial-gradient(80% 70% at 68% 38%, #0d1930 0%, #070d18 55%, #04070d 100%);
+    transition:opacity 1.2s ease, visibility 1.2s;
+  }
+  .opening.gone{opacity:0;visibility:hidden;pointer-events:none}
+  .open-stars{position:absolute;inset:0}
+  .open-stars i{
+    position:absolute;width:2px;height:2px;border-radius:50%;background:#e9e2cf;
+    animation:twinkle var(--d,4s) ease-in-out infinite;
+  }
+  @keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.95}}
+  .open-constellation{
+    position:absolute;right:8%;top:44%;transform:translateY(-50%);
+    width:min(46vw,620px);opacity:.85;
+  }
+  .open-inner{
+    position:absolute;left:8%;bottom:14%;z-index:2;max-width:640px;padding-right:40px;
+  }
+  .coords{
+    font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--gold-dim);
+    margin-bottom:34px;text-transform:uppercase;
+  }
+  .open-line{
+    font-size:clamp(26px,3.4vw,50px);line-height:1.9;letter-spacing:.18em;color:#eae2d0;
+  }
+  .open-sub{
+    margin-top:26px;font-size:12px;letter-spacing:.36em;color:var(--dim);
+  }
+  .enter{
+    margin-top:48px;padding:13px 36px;border:1px solid rgba(194,163,103,.45);
+    font-size:12px;letter-spacing:.5em;color:var(--gold);transition:all .45s;
+  }
+  .enter:hover{background:rgba(194,163,103,.12);border-color:var(--gold);letter-spacing:.62em}
+  .open-foot{
+    position:absolute;right:8%;bottom:8%;z-index:2;
+    font-family:var(--mono);font-size:10px;letter-spacing:.4em;color:rgba(127,138,158,.5);
+  }
+
+  /* ================= 画布 ================= */
+  .stage{position:fixed;inset:0;overflow:hidden;
+    background:radial-gradient(90% 80% at 60% 30%, #0b1729 0%, #070d18 60%, #04070d 100%)}
+  .viewport{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}
+  .viewport.grabbing{cursor:grabbing}
+  .world{position:absolute;left:0;top:0;width:4400px;height:1800px;transform-origin:0 0;will-change:transform}
+  .world.smooth{transition:transform .95s cubic-bezier(.25,.8,.25,1)}
+  .world.intro{transition:transform 2.4s cubic-bezier(.16,.7,.2,1)}
+  .world svg.thread{position:absolute;left:0;top:0;width:4400px;height:1800px;overflow:visible}
+
+  .starfield{position:absolute;inset:0;pointer-events:none}
+  .starfield i{
+    position:absolute;border-radius:50%;background:#e6dfcd;
+    animation:twinkle var(--d,5s) ease-in-out infinite;
+  }
+
+  .node{
+    position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:10px;
+    display:flex;align-items:flex-start;gap:16px;
+  }
+  .node .star{
+    position:relative;width:9px;height:9px;border-radius:50%;background:#e8dfc9;flex:none;margin-top:10px;
+    box-shadow:0 0 12px 2px rgba(222,214,194,.45);
+  }
+  .node .star::before,.node .star::after{
+    content:'';position:absolute;left:50%;top:50%;background:rgba(232,223,201,.5);
+    transform:translate(-50%,-50%);
+  }
+  .node .star::before{width:1px;height:30px}
+  .node .star::after{width:30px;height:1px}
+  .node .label{
+    writing-mode:vertical-rl;text-orientation:upright;
+    font-size:27px;letter-spacing:.32em;color:#d9d0bb;line-height:1;
+    transition:color .45s, transform .45s;
+  }
+  .node .yr{
+    writing-mode:vertical-rl;font-family:var(--mono);font-size:9px;letter-spacing:.2em;
+    color:#5f6a7d;line-height:1;margin-top:6px;
+  }
+  .node:hover .label{color:var(--gold);transform:translateY(-3px)}
+  .node.hero .label{font-size:36px;color:#e8e0cd}
+  .node.now .star{
+    width:13px;height:13px;background:#e9e0c8;
+    box-shadow:0 0 24px 6px rgba(233,224,200,.55);
+  }
+  .node.now .star::before{height:52px;background:rgba(233,224,200,.45)}
+  .node.now .star::after{width:52px;background:rgba(233,224,200,.45)}
+  .node.now .label{color:var(--gold);font-size:34px}
+  .node.future{opacity:.45}
+  .node.future .star{background:#8b8067;box-shadow:0 0 8px 1px rgba(139,128,103,.3)}
+  .node.future .label{color:#8b8fa0}
+  .node.future:hover .label{color:var(--gold)}
+
+  .const-label{
+    position:absolute;writing-mode:vertical-rl;font-size:12px;letter-spacing:.42em;
+    color:rgba(194,163,103,.5);transition:opacity .5s;
+  }
+  .lod-far .const-label{opacity:0}
+
+  /* 顶栏 / HUD */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;
+    align-items:flex-start;padding:28px 42px;pointer-events:none;
+    opacity:0;transition:opacity 1.2s ease .5s;
+  }
+  body.ready .topbar{opacity:1}
+  .topbar > *{pointer-events:auto}
+  .brand{display:flex;align-items:flex-start;gap:16px}
+  .brand .glyph{
+    width:34px;height:34px;border:1px solid rgba(194,163,103,.5);border-radius:50%;
+    display:grid;place-items:center;color:var(--gold);font-size:14px;position:relative;
+  }
+  .brand .glyph::after{
+    content:'';position:absolute;inset:6px;border:1px solid rgba(194,163,103,.22);border-radius:50%;
+  }
+  .brand .name{font-size:19px;letter-spacing:.36em;color:#e4dbc8;line-height:1.2}
+  .brand .en{font-family:var(--mono);font-size:8px;letter-spacing:.4em;color:var(--gold-dim);margin-top:8px}
+
+  .nav{display:flex;gap:20px;align-items:center;padding-top:6px}
+  .nav button{
+    font-size:12px;letter-spacing:.24em;color:#78839a;transition:color .4s;position:relative;
+  }
+  .nav button:hover{color:var(--gold)}
+  .nav button.now{color:var(--gold)}
+  .nav button.future{opacity:.5}
+  .nav button::after{
+    content:'';position:absolute;left:50%;bottom:-7px;width:0;height:1px;background:var(--gold);
+    transform:translateX(-50%);transition:width .4s;
+  }
+  .nav button:hover::after{width:70%}
+
+  .hud{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-between;
+    align-items:flex-end;padding:0 42px 32px;pointer-events:none;
+    opacity:0;transition:opacity 1.2s ease .9s;
+  }
+  body.ready .hud{opacity:1}
+  .hud > *{pointer-events:auto}
+  .zoom{display:flex;align-items:center;gap:8px}
+  .zbtn{
+    width:38px;height:38px;border:1px solid rgba(194,163,103,.24);border-radius:50%;
+    color:var(--gold);font-size:16px;display:grid;place-items:center;transition:all .4s;
+    background:rgba(7,13,24,.4);
+  }
+  .zbtn:hover{background:rgba(194,163,103,.14);border-color:rgba(194,163,103,.6)}
+  .home{font-size:11px;letter-spacing:.28em;color:#78839a;padding:12px 8px;transition:color .4s}
+  .home:hover{color:var(--gold)}
+  .hint{font-size:10px;letter-spacing:.28em;color:#5f6a7d;padding-bottom:4px}
+  @media (max-width:1280px){.hint{display:none}}
+  .legend{display:flex;gap:22px;align-items:center;padding-bottom:6px}
+  .legend span{display:flex;gap:8px;align-items:center;font-size:10px;letter-spacing:.24em;color:#5f6a7d}
+  .legend i{width:7px;height:7px;border-radius:50%;background:#ded6c2;display:block}
+  .legend i.now{background:var(--gold);box-shadow:0 0 8px rgba(194,163,103,.8)}
+  .legend i.fu{background:transparent;border:1px solid #8b8fa0}
+
+  /* ================= 专栏 ================= */
+  .column{
+    position:fixed;inset:0;z-index:100;overflow-y:auto;overflow-x:hidden;
+    background:linear-gradient(160deg,#0a1626 0%,#070f1c 55%,#050a13 100%);
+    opacity:0;visibility:hidden;transform:scale(1.01);
+    transition:opacity .6s ease, transform .7s cubic-bezier(.2,.7,.2,1), visibility .7s;
+  }
+  .column.open{opacity:1;visibility:visible;transform:none}
+  .column::before{
+    content:'';position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(55% 45% at 78% 0%, rgba(194,163,103,.10), transparent 70%),
+               radial-gradient(40% 40% at 10% 100%, rgba(94,124,168,.12), transparent 70%);
+  }
+  .inner{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:40px 58px 150px}
+  .back{
+    position:sticky;top:22px;z-index:8;padding:8px 4px;
+    font-size:11px;letter-spacing:.3em;color:#78839a;transition:color .4s;
+    border-bottom:1px solid transparent;background:rgba(7,13,24,.6);
+  }
+  .back:hover{color:var(--gold);border-color:rgba(194,163,103,.4)}
+
+  .col-head{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:40px;
+    padding:44px 0 50px;position:relative;
+  }
+  .col-head::after{
+    content:'';display:block;position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(to right, rgba(194,163,103,.45), rgba(194,163,103,.05) 70%, transparent);
+  }
+  .plate{
+    font-family:var(--mono);font-size:10px;letter-spacing:.42em;color:var(--gold-dim);
+    margin-bottom:30px;text-transform:uppercase;
+  }
+  .col-title{font-size:clamp(40px,5vw,66px);letter-spacing:.18em;color:#e9e1ce;font-weight:400;line-height:1.3}
+  .col-kicker{margin-top:20px;font-size:13px;letter-spacing:.2em;color:var(--dim);line-height:2.1;max-width:520px}
+  .v-title{
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    font-size:17px;letter-spacing:.08em;color:var(--gold-dim);line-height:1;
+  }
+  .plate-right{
+    writing-mode:vertical-rl;font-family:var(--mono);font-size:9px;letter-spacing:.34em;
+    color:var(--gold-dim);margin-top:22px;align-self:center;
+  }
+
+  .sheet{display:grid;grid-template-columns:repeat(12,1fr);column-gap:42px;row-gap:54px;padding-top:52px;align-items:start}
+  .blk{grid-column:span 6;min-width:0;position:relative}
+
+  /* 竖排文字 */
+  .vtext{
+    writing-mode:vertical-rl;text-orientation:upright;
+    height:var(--h,420px);font-size:15.5px;line-height:2.2;letter-spacing:.14em;color:#cfc6b1;
+  }
+  .vtext .lead{font-size:13px;letter-spacing:.3em;color:var(--gold-dim);margin-bottom:18px}
+  .vtext p + p{margin-right:26px}
+
+  .vquote{
+    writing-mode:vertical-rl;text-orientation:upright;
+    height:var(--h,300px);font-size:clamp(20px,2.1vw,27px);line-height:1.95;letter-spacing:.16em;
+    color:#e6ddc9;border-right:1px solid rgba(194,163,103,.35);padding-right:22px;
+  }
+  .vquote .cite{
+    display:block;margin-top:20px;font-family:var(--mono);font-size:9px;letter-spacing:.26em;color:#5f6a7d;
+  }
+
+  .b-map svg{display:block;width:100%;height:auto}
+  .b-map figcaption{
+    margin-top:12px;font-family:var(--mono);font-size:9px;letter-spacing:.28em;color:#5f6a7d;
+    display:flex;justify-content:space-between;
+  }
+
+  .b-record h3{
+    font-size:10px;font-weight:400;letter-spacing:.38em;color:var(--gold-dim);margin-bottom:16px;
+  }
+  .b-record ul{list-style:none}
+  .b-record li{
+    display:flex;gap:18px;padding:12px 0;border-bottom:1px solid rgba(194,163,103,.12);
+    font-size:14.5px;line-height:1.9;color:#b9b3a2;
+  }
+  .b-record li b{
+    font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.12em;
+    color:#6f7c92;min-width:74px;padding-top:3px;
+  }
+
+  .b-note{border:1px solid rgba(194,163,103,.2);padding:30px 28px;background:rgba(10,20,36,.5)}
+  .b-note h3{font-size:10px;font-weight:400;letter-spacing:.38em;color:var(--gold-dim);margin-bottom:14px}
+  .b-note .item{font-size:14.5px;line-height:1.95;color:#b9b3a2;padding:9px 0;border-bottom:1px solid rgba(194,163,103,.1)}
+  .b-note .item span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#6f7c92;margin-right:12px}
+  .b-note .row{display:flex;gap:12px;margin-top:16px}
+  .b-note input{
+    flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid rgba(194,163,103,.3);
+    color:#e6ddc9;font-family:var(--serif);font-size:15px;padding:9px 2px;outline:none;
+  }
+  .b-note input:focus{border-color:var(--gold)}
+  .b-note input::placeholder{color:#5f6a7d}
+  .b-note .go{font-size:10px;letter-spacing:.3em;color:var(--gold)}
+
+  .b-blank{
+    border:1px solid rgba(194,163,103,.16);height:var(--h,180px);
+    display:grid;place-items:center;text-align:center;
+    background:radial-gradient(60% 60% at 50% 50%, rgba(194,163,103,.05), transparent 70%);
+  }
+  .b-blank .t{font-size:12px;letter-spacing:.42em;color:#5f6a7d;line-height:2.4}
+
+  .col-foot{
+    margin-top:96px;padding-top:22px;border-top:1px solid rgba(194,163,103,.16);
+    display:flex;justify-content:space-between;font-size:10px;letter-spacing:.32em;color:#5f6a7d;
+  }
+  .col-foot .seal{
+    width:32px;height:32px;border:1px solid rgba(194,163,103,.55);color:var(--gold);
+    display:grid;place-items:center;font-size:11px;transform:rotate(6deg);
+  }
+
+  @media (max-width:860px){
+    .open-constellation{display:none}
+    .open-inner{left:26px;right:26px;bottom:18%}
+    .topbar{padding:20px 22px}
+    .nav{display:none}
+    .hud{padding:0 22px 22px}
+    .hint,.legend{display:none}
+    .inner{padding:30px 24px 110px}
+    .col-head{gap:20px}
+    .v-title{font-size:40px;max-height:none;writing-mode:horizontal-tb;letter-spacing:.2em}
+    .plate-right{display:none}
+    .sheet{grid-template-columns:1fr;row-gap:46px}
+    .blk{grid-column:auto !important}
+    .vtext,.vquote{writing-mode:horizontal-tb;height:auto;border:0;padding:0}
+    .vtext p + p{margin-right:0;margin-top:14px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001s !important;transition-duration:.001s !important}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<section class="opening" id="opening">
+  <div class="open-stars" id="openStars"></div>
+  <svg class="open-constellation" viewBox="0 0 620 420" fill="none" aria-hidden="true">
+    <g stroke="rgba(194,163,103,.45)" stroke-width=".8">
+      <path d="M 60 330 L 180 250 L 250 290 L 360 160 L 470 210 L 545 90"/>
+      <path d="M 250 290 L 300 380"/>
+      <path d="M 360 160 L 330 60"/>
+    </g>
+    <g fill="#e6ddc9">
+      <circle cx="60" cy="330" r="2.4"/><circle cx="180" cy="250" r="3"/>
+      <circle cx="250" cy="290" r="2"/><circle cx="300" cy="380" r="1.6"/>
+      <circle cx="330" cy="60" r="1.8"/><circle cx="470" cy="210" r="2.2"/>
+      <circle cx="545" cy="90" r="1.8"/>
+    </g>
+    <circle cx="360" cy="160" r="5" fill="#efe7d4"/>
+    <circle cx="360" cy="160" r="16" stroke="rgba(194,163,103,.5)" stroke-width=".8"/>
+    <circle cx="360" cy="160" r="34" stroke="rgba(194,163,103,.2)" stroke-width=".6"/>
+    <text x="386" y="150" fill="#7f6c48" font-size="10" letter-spacing="6" font-family="serif">拾 伍</text>
+  </svg>
+  <div class="open-inner">
+    <p class="coords">RA 08h 15m · DEC +23° 08′</p>
+    <p class="open-line">把一生，<br>摊成一张星图。</p>
+    <p class="open-sub">已观测五段 · 未至两段</p>
+    <button class="enter" id="enterBtn">展 图</button>
+  </div>
+  <p class="open-foot">一线牵 · 星图</p>
+</section>
+
+<main class="stage">
+  <header class="topbar">
+    <div class="brand">
+      <span class="glyph">牵</span>
+      <span>
+        <div class="name">一线牵</div>
+        <div class="en">A THREAD THROUGH MY LIFE</div>
+      </span>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </header>
+
+  <div class="viewport" id="viewport">
+    <div class="world" id="world">
+      <div class="starfield" id="starfield"></div>
+      <svg class="thread" id="threadSvg" viewBox="0 0 4400 1800" aria-hidden="true"></svg>
+      <div id="nodes"></div>
+      <div id="constLabels"></div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="zoom">
+      <button class="zbtn" id="zoomOut">−</button>
+      <button class="zbtn" id="zoomIn">+</button>
+      <button class="home" id="homeBtn">回 到 此 刻</button>
+    </div>
+    <p class="hint">拖 动 星 图 · 滚 轮 缩 放 · 点 星 进 入 那 一 卷</p>
+    <div class="legend">
+      <span><i></i>已观测</span>
+      <span><i class="now"></i>正在</span>
+      <span><i class="fu"></i>未至</span>
+    </div>
+  </div>
+</main>
+
+<section class="column" id="column" aria-hidden="true"></section>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+
+const NODES = [
+  { id: '5',  x: 300,  y: 1210, label: '五岁', yr: '1998' },
+  { id: '10', x: 760,  y: 760,  label: '十岁', yr: '2003' },
+  { id: '15', x: 1190, y: 1050, label: '十五岁', yr: '2008', hero: true },
+  { id: '18', x: 1630, y: 620,  label: '十八岁', yr: '2011' },
+  { id: '22', x: 2150, y: 980,  label: '二十二岁', yr: '2015' },
+  { id: '25', x: 2710, y: 520,  label: '此刻', yr: '2026', now: true },
+  { id: '30', x: 3270, y: 900,  label: '三十岁', yr: '2031', future: true },
+  { id: '35', x: 3820, y: 620,  label: '三十五岁', yr: '2036', future: true }
+];
+
+const CONST_LABELS = [
+  { x: 1400, y: 760, t: '雨 宿' },
+  { x: 2470, y: 700, t: '灯 宿' },
+  { x: 3480, y: 560, t: '远 行' }
+];
+
+const COLUMNS = {
+  '5': {
+    plate: 'PLATE I · 卷 一', era: '1998 · 初现', title: '五岁',
+    kicker: '第一颗被记住的星',
+    blocks: [
+      { type: 'vtext', span: 6, h: 400, paras: [
+        '一九九八年，夏。院中石榴未熟，蝉声极盛。傍晚有人唤我回家，天边一线橘色，像刚点亮的星。',
+        '那以后很多年，我都以为一天很长。'
+      ] },
+      { type: 'map', span: 5 },
+      { type: 'quote', span: 6, h: 280, text: '那时以为，一天很长。', cite: '一九九八 · 夏' },
+      { type: 'blank', span: 4, h: 180, t: '未 记 录' }
+    ]
+  },
+  '10': {
+    plate: 'PLATE II · 卷 二', era: '2003 · 掩星', title: '十岁',
+    kicker: '把一颗星藏进课本的最后一页',
+    blocks: [
+      { type: 'vtext', span: 6, h: 420, paras: [
+        '课本末页写下一个名字，又以橡皮抹去。纸破了，字还留在底下。',
+        '那天夜里没有云。我在阳台上看见一颗不认识的星，记了很久，后来也忘了。'
+      ] },
+      { type: 'record', span: 5, title: '观测记录', items: [
+        ['2003.03', '抄歌词，三本'], ['2003.06', '走路上学，二十分钟'],
+        ['2003.09', '收集橡皮，一整盒'], ['2004.01', '看别人放风筝']
+      ] },
+      { type: 'map', span: 6 },
+      { type: 'quote', span: 5, h: 260, text: '有些字写下来，是为了以后还能认出自己。', cite: '卷二 · 掩星' }
+    ]
+  },
+  '15': {
+    plate: 'PLATE III · 卷 三', era: '2008 · 雨夜观测', title: '十五岁',
+    kicker: '那年的雨很大，我把伞借给了别人',
+    blocks: [
+      { type: 'vtext', span: 6, h: 540, paras: [
+        '致三年后的我：今夜有雨，很大。我把伞借给了一个人，自己淋着回来。',
+        '窗关不严，风把纸吹得很响。灯管有一根总在闪。',
+        '若你已走远，不必回头；若你还记得，请替我看一眼那颗星。'
+      ] },
+      { type: 'map', span: 6 },
+      { type: 'record', span: 7, title: '观测记录 · 2008 — 2009', items: [
+        ['2008.09', '日记本第一页，蓝墨'], ['2008.11', '桌洞里的半颗石榴'],
+        ['2009.03', '把信折四方，装进铁盒'], ['2019.06', '第一次冲洗这一卷']
+      ] },
+      { type: 'quote', span: 5, h: 320, text: '有些话，要等很多年才显影。', cite: '卷三 · 雨夜' },
+      { type: 'vtext', span: 5, h: 300, paras: ['后排的人趴着睡，前排的人转笔。我在草稿纸上写一些后来不会再看的话。'] }
+    ]
+  },
+  '18': {
+    plate: 'PLATE IV · 卷 四', era: '2011 · 变星', title: '十八岁',
+    kicker: '铁盒打开了，信里的字还很新',
+    blocks: [
+      { type: 'vtext', span: 7, h: 460, paras: [
+        '高考前一个月，我把三年来所有的信收进一个铁盒，埋在书柜最底下。',
+        '考完最后一科出来，天很亮。我站在校门口，忽然想起那封信，想起十五岁的自己问我的话。',
+        '我那天没有回答。后来很多年也没有。'
+      ] },
+      { type: 'map', span: 5 },
+      { type: 'quote', span: 8, h: 300, text: '原来十八岁没有想象中那么了不起，只是从此路要自己选。', cite: '卷四 · 变星' },
+      { type: 'blank', span: 4, h: 160, t: '夏 天 剩 下 的 空 白' }
+    ]
+  },
+  '22': {
+    plate: 'PLATE V · 卷 五', era: '2015 · 离轨', title: '二十二岁',
+    kicker: '城市很大，房间很小',
+    blocks: [
+      { type: 'record', span: 6, title: '观测记录 · 这一年', items: [
+        ['2015.06', '毕业照拍完，宿舍楼空了'], ['2015.07', '第一间出租屋，窗朝别人的墙'],
+        ['2015.09', '加班到凌晨，出来天刚亮'], ['2015.12', '一个人看电影，散场下雪']
+      ] },
+      { type: 'vtext', span: 6, h: 400, paras: [
+        '工位很小，电脑很旧，中午吃十二块钱的盖饭。',
+        '那时候总觉得日子会很快好起来。也确实很快，只是好的方式和我以为的不一样。'
+      ] },
+      { type: 'quote', span: 6, h: 280, text: '一个人吃饭的时候，我学会了给自己倒一杯水。', cite: '卷五 · 离轨' },
+      { type: 'map', span: 5 }
+    ]
+  },
+  '25': {
+    plate: 'PLATE VI · 卷 六', era: '2026 · 未定', title: '此刻',
+    kicker: '这一颗星还没定位，你可以改',
+    blocks: [
+      { type: 'note', span: 7, title: '此刻手记', items: [
+        ['21:40', '今天路过一棵石榴树，站了一会儿。'],
+        ['22:05', '翻到十五岁那卷，想给那时候的自己回一封信。']
+      ] },
+      { type: 'vtext', span: 5, h: 420, paras: [
+        '这一卷还没有定稿。写一句话就好，它会被牵在这张图上，很多年以后还在。'
+      ] },
+      { type: 'map', span: 6 },
+      { type: 'quote', span: 6, h: 280, text: '还没有发生的事，先空着，也是一种记录。', cite: '卷六 · 此刻' }
+    ]
+  },
+  '30': {
+    plate: 'PLATE VII · 卷 七', era: '2031 · 未至', title: '三十岁',
+    kicker: '这一段还没有观测',
+    future: true,
+    blocks: [
+      { type: 'blank', span: 6, h: 260, t: '未 至\n二 〇 三 一' },
+      { type: 'record', span: 6, title: '想观测的画面', items: [
+        ['—', '一个人去看一次海'], ['—', '把日记写完一本'], ['—', '学会做一道拿手菜']
+      ] },
+      { type: 'quote', span: 8, h: 280, text: '星还没有走到这里，所以现在说什么都算数。', cite: '卷七 · 未至' }
+    ]
+  },
+  '35': {
+    plate: 'PLATE VIII · 卷 八', era: '2036 · 未至', title: '三十五岁',
+    kicker: '更远的地方，焦距还没对准',
+    future: true,
+    blocks: [
+      { type: 'blank', span: 7, h: 240, t: '未 至\n先 留 白' },
+      { type: 'record', span: 5, title: '也许', items: [
+        ['?', '还在用这个本子'], ['?', '还记得十五岁的雨'], ['?', '有一间朝南的房间']
+      ] },
+      { type: 'quote', span: 9, h: 260, text: '线还没有画到这里，所以现在说什么都算数。', cite: '卷八 · 2036' }
+    ]
+  }
+};
+
+/* ================= 星点 ================= */
+function scatter(el, n, maxW, maxH, opacity) {
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * maxW;
+    const y = Math.random() * maxH;
+    const s = Math.random() < .85 ? 2 : 3;
+    html += `<i style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${s}px;height:${s}px;opacity:${opacity};--d:${(3 + Math.random() * 5).toFixed(1)}s;animation-delay:${(Math.random() * 5).toFixed(1)}s"></i>`;
+  }
+  el.innerHTML = html;
+}
+scatter($('#openStars'), 150, 1600, 900, .8);
+scatter($('#starfield'), 260, 4400, 1800, .55);
+
+/* ================= 画布连线 ================= */
+const worldEl = $('#world');
+const viewportEl = $('#viewport');
+const columnEl = $('#column');
+
+let svg = '';
+/* 天球环 */
+svg += `<circle cx="2200" cy="900" r="1260" fill="none" stroke="rgba(194,163,103,.06)" stroke-width="2"/>`;
+svg += `<circle cx="2200" cy="900" r="780" fill="none" stroke="rgba(194,163,103,.05)" stroke-width="2"/>`;
+for (let a = 0; a < 360; a += 15) {
+  const r1 = 1250, r2 = a % 90 === 0 ? 1290 : 1272;
+  const rad = a * Math.PI / 180;
+  svg += `<line x1="${2200 + Math.cos(rad) * r1}" y1="${900 + Math.sin(rad) * r1}"
+    x2="${2200 + Math.cos(rad) * r2}" y2="${900 + Math.sin(rad) * r2}"
+    stroke="rgba(194,163,103,.12)" stroke-width="2"/>`;
+}
+/* 装饰星座 */
+const DECO = [
+  [[420, 1320], [500, 1260], [610, 1290], [660, 1390], [560, 1440]],
+  [[1960, 1280], [2060, 1210], [2160, 1260], [2140, 1380]],
+  [[3520, 1320], [3600, 1250], [3720, 1280], [3780, 1380]]
+];
+DECO.forEach(pts => {
+  for (let i = 0; i < pts.length - 1; i++) {
+    svg += `<line x1="${pts[i][0]}" y1="${pts[i][1]}" x2="${pts[i + 1][0]}" y2="${pts[i + 1][1]}"
+      stroke="rgba(194,163,103,.14)" stroke-width="1"/>`;
+  }
+  pts.forEach(([x, y]) => {
+    svg += `<circle cx="${x}" cy="${y}" r="2.6" fill="rgba(222,214,194,.4)"/>`;
+  });
+});
+for (let i = 0; i < NODES.length - 1; i++) {
+  const a = NODES[i], b = NODES[i + 1];
+  const dash = b.future ? ' stroke-dasharray="4 9"' : '';
+  const op = b.future ? '.42' : '.62';
+  svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(194,163,103,${op})" stroke-width="1.2"${dash}/>`;
+}
+/* 星图网格 */
+for (let x = 200; x < 4400; x += 400) {
+  svg += `<line x1="${x}" y1="0" x2="${x}" y2="1800" stroke="rgba(194,163,103,.05)" stroke-width="1"/>`;
+}
+for (let y = 200; y < 1800; y += 400) {
+  svg += `<line x1="0" y1="${y}" x2="4400" y2="${y}" stroke="rgba(194,163,103,.05)" stroke-width="1"/>`;
+}
+/* 一条命运支线 */
+svg += `<path d="M 1190 1050 C 1520 760, 1900 1180, 2150 980" fill="none" stroke="rgba(194,163,103,.2)" stroke-width="1" stroke-dasharray="2 8"/>`;
+$('#threadSvg').innerHTML = svg;
+
+$('#nodes').innerHTML = NODES.map(n => `
+  <button class="node ${n.hero ? 'hero' : ''} ${n.now ? 'now' : ''} ${n.future ? 'future' : ''}"
+          data-id="${n.id}" style="left:${n.x}px;top:${n.y}px" aria-label="进入${n.label}">
+    <span class="star"></span>
+    <span class="label">${n.label}</span>
+    <span class="yr">${n.yr}</span>
+  </button>
+`).join('');
+
+$('#constLabels').innerHTML = CONST_LABELS.map(l => `
+  <span class="const-label" style="left:${l.x}px;top:${l.y}px">${l.t}</span>
+`).join('');
+
+$('#nav').innerHTML = NODES.map(n => `
+  <button class="${n.now ? 'now' : ''} ${n.future ? 'future' : ''}" data-id="${n.id}">${n.label}</button>
+`).join('');
+
+/* ================= 视图 ================= */
+const view = { s: 0.42, x: 0, y: 0 };
+let savedView = { ...view };
+const nowNode = NODES.find(n => n.now);
+const MIN_S = 0.2, MAX_S = 2.4;
+
+function applyView(smooth, intro) {
+  worldEl.classList.toggle('smooth', !!smooth && !intro);
+  worldEl.classList.toggle('intro', !!intro);
+  worldEl.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  worldEl.classList.toggle('lod-far', view.s < 0.36);
+}
+function centerOn(node, scale, smooth = true) {
+  const r = viewportEl.getBoundingClientRect();
+  view.s = Math.min(MAX_S, Math.max(MIN_S, scale));
+  view.x = r.width / 2 - node.x * view.s;
+  view.y = r.height / 2 - node.y * view.s;
+  applyView(smooth);
+}
+function zoomAt(cx, cy, next, smooth = false) {
+  const s = Math.min(MAX_S, Math.max(MIN_S, next));
+  const k = s / view.s;
+  view.x = cx - (cx - view.x) * k;
+  view.y = cy - (cy - view.y) * k;
+  view.s = s;
+  applyView(smooth);
+}
+
+/* ================= 拖拽 / 缩放 ================= */
+const pointers = new Map();
+let dragging = false, moved = false, last = { x: 0, y: 0 }, pinch = 0, pMid = null;
+
+viewportEl.addEventListener('pointerdown', e => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    dragging = true; moved = false; last = { x: e.clientX, y: e.clientY };
+    viewportEl.classList.add('grabbing');
+    worldEl.classList.remove('intro');
+  }
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinch = Math.hypot(a.x - b.x, a.y - b.y);
+    pMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+});
+window.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const r = viewportEl.getBoundingClientRect();
+    if (pinch > 0) {
+      zoomAt(mid.x - r.left, mid.y - r.top, view.s * (d / pinch));
+      view.x += mid.x - pMid.x; view.y += mid.y - pMid.y; applyView(false);
+    }
+    pinch = d; pMid = mid; moved = true;
+  } else if (dragging) {
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    view.x += dx; view.y += dy;
+    last = { x: e.clientX, y: e.clientY };
+    applyView(false);
+  }
+});
+window.addEventListener('pointerup', e => {
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) { dragging = false; viewportEl.classList.remove('grabbing'); }
+  if (pointers.size === 1) { const [a] = [...pointers.values()]; last = { x: a.x, y: a.y }; pinch = 0; }
+});
+viewportEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = viewportEl.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, view.s * Math.exp(-e.deltaY * 0.0013));
+}, { passive: false });
+
+/* ================= 专栏 ================= */
+let timer = null;
+function openColumn(id) {
+  const node = NODES.find(n => n.id === id);
+  if (!node || !COLUMNS[id]) return;
+  savedView = { ...view };
+  centerOn(node, 1.4);
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    renderColumn(id);
+    columnEl.classList.add('open');
+    columnEl.setAttribute('aria-hidden', 'false');
+    columnEl.scrollTop = 0;
+  }, 420);
+}
+function closeColumn() {
+  columnEl.classList.remove('open');
+  columnEl.setAttribute('aria-hidden', 'true');
+  Object.assign(view, savedView);
+  applyView(true);
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (!columnEl.classList.contains('open')) columnEl.innerHTML = ''; }, 800);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeColumn();
+  if (e.key === '+' || e.key === '=') zoomAt(innerWidth / 2, innerHeight / 2, view.s * 1.3);
+  if (e.key === '-' || e.key === '_') zoomAt(innerWidth / 2, innerHeight / 2, view.s / 1.3);
+});
+
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function starMap(currentId) {
+  let lines = '';
+  for (let i = 0; i < NODES.length - 1; i++) {
+    const a = NODES[i], b = NODES[i + 1];
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"
+      stroke="rgba(194,163,103,${b.future ? .18 : .34})" stroke-width="6"${b.future ? ' stroke-dasharray="14 22"' : ''}/>`;
+  }
+  const stars = NODES.map(n => n.id === currentId
+    ? `<circle cx="${n.x}" cy="${n.y}" r="46" fill="none" stroke="rgba(194,163,103,.6)" stroke-width="4"/>
+       <circle cx="${n.x}" cy="${n.y}" r="18" fill="#efe7d4"/>`
+    : `<circle cx="${n.x}" cy="${n.y}" r="13" fill="rgba(196,188,166,.7)"/>`).join('');
+  return `<svg viewBox="0 0 4400 1800" preserveAspectRatio="xMidYMid meet">
+    <line x1="0" y1="900" x2="4400" y2="900" stroke="rgba(194,163,103,.09)" stroke-width="3"/>
+    <line x1="2200" y1="0" x2="2200" y2="1800" stroke="rgba(194,163,103,.09)" stroke-width="3"/>
+    ${lines}${stars}
+  </svg>`;
+}
+
+function renderBlock(b) {
+  const span = `grid-column:span ${b.span || 6}`;
+  switch (b.type) {
+    case 'vtext':
+      return `<section class="blk vtext" style="${span};--h:${b.h || 420}px">
+        ${(b.paras || []).map((p, i) => `<p>${i === 0 && b.lead ? `<span class="lead">${esc(b.lead)}</span>` : ''}${esc(p)}</p>`).join('')}
+      </section>`;
+    case 'quote':
+      return `<blockquote class="blk vquote" style="${span};--h:${b.h || 300}px">
+        ${esc(b.text)}${b.cite ? `<cite class="cite">${esc(b.cite)}</cite>` : ''}
+      </blockquote>`;
+    case 'map':
+      return `<figure class="blk b-map" style="${span}">
+        ${starMap(b.current || '15')}
+        <figcaption><span>星图局部</span><span>一线牵 · 卷</span></figcaption>
+      </figure>`;
+    case 'record':
+      return `<section class="blk b-record" style="${span}">
+        <h3>${esc(b.title || '观测记录')}</h3>
+        <ul>${b.items.map(([d, t]) => `<li><b>${esc(d)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
+      </section>`;
+    case 'note':
+      return `<section class="blk b-note" style="${span}">
+        <h3>${esc(b.title || '此刻手记')}</h3>
+        <div id="noteList">
+          ${b.items.map(([t, x]) => `<div class="item"><span>${esc(t)}</span>${esc(x)}</div>`).join('')}
+        </div>
+        <div class="row">
+          <input id="noteInput" maxlength="60" placeholder="写一句此刻…" aria-label="写一句此刻">
+          <button class="go" id="noteBtn">记 下</button>
+        </div>
+      </section>`;
+    case 'blank':
+      return `<div class="blk b-blank" style="${span};--h:${b.h || 180}px">
+        <div class="t">${esc(b.t || '未至').replace(/\n/g, '<br>')}</div>
+      </div>`;
+    default: return '';
+  }
+}
+
+function renderColumn(id) {
+  const c = COLUMNS[id];
+  const blocks = c.blocks.map(b => {
+    if (b.type === 'map' && !b.current) b.current = id;
+    return renderBlock(b);
+  }).join('');
+
+  columnEl.className = 'column';
+  columnEl.innerHTML = `
+    <div class="inner">
+      <button class="back" id="backBtn">← 回 到 星 图</button>
+      <header class="col-head">
+        <div>
+          <p class="plate">${esc(c.plate)}</p>
+          <h1 class="col-title">${esc(c.title)}</h1>
+          <p class="col-kicker">${esc(c.kicker)}</p>
+        </div>
+        <div class="side">
+          <div class="v-title"><span>一</span><span>线</span><span>牵</span></div>
+          <p class="plate-right">${esc(c.era)}</p>
+        </div>
+      </header>
+      <div class="sheet">${blocks}</div>
+      <footer class="col-foot">
+        <span>一线牵 · 星图 · ${esc(c.title)}</span>
+        <span class="seal">牵</span>
+      </footer>
+    </div>`;
+  $('#backBtn', columnEl).addEventListener('click', closeColumn);
+  bindNote();
+}
+
+function bindNote() {
+  const input = $('#noteInput', columnEl), btn = $('#noteBtn', columnEl), list = $('#noteList', columnEl);
+  if (!input || !btn || !list) return;
+  const add = () => {
+    const v = input.value.trim();
+    if (!v) return;
+    const d = new Date();
+    const t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const p = document.createElement('div');
+    p.className = 'item';
+    p.innerHTML = `<span>${t}</span>${esc(v)}`;
+    list.appendChild(p);
+    input.value = '';
+    input.focus();
+  };
+  btn.addEventListener('click', add);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+}
+
+document.addEventListener('click', e => {
+  const node = e.target.closest('.node');
+  if (node) { if (!moved) openColumn(node.dataset.id); return; }
+  const chip = e.target.closest('.nav button');
+  if (chip) openColumn(chip.dataset.id);
+});
+
+$('#zoomIn').addEventListener('click', () => {
+  const r = viewportEl.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, view.s * 1.35, true);
+});
+$('#zoomOut').addEventListener('click', () => {
+  const r = viewportEl.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, view.s / 1.35, true);
+});
+$('#homeBtn').addEventListener('click', () => centerOn(nowNode, 0.44));
+
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  $('#opening').classList.add('gone');
+  document.body.classList.add('ready');
+  const r = viewportEl.getBoundingClientRect();
+  view.s = 0.2;
+  view.x = r.width / 2 - nowNode.x * view.s;
+  view.y = r.height / 2 - nowNode.y * view.s;
+  applyView(false);
+  setTimeout(() => {
+    centerOn(nowNode, 0.44);
+    worldEl.classList.add('intro');
+  }, 80);
+}
+$('#enterBtn').addEventListener('click', start);
+document.addEventListener('keydown', e => {
+  if (!started && (e.key === 'Enter' || e.key === ' ')) start();
+});
+setTimeout(() => { if (!started) start(); }, 11000);
+
+window.addEventListener('load', () => {
+  const r = viewportEl.getBoundingClientRect();
+  view.s = 0.44;
+  view.x = r.width / 2 - nowNode.x * view.s;
+  view.y = r.height / 2 - nowNode.y * view.s;
+  applyView(false);
+});
+</script>
+</body>
+</html>

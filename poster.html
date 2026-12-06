@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1600px;height:1000px;overflow:hidden}
+  body{
+    font-family:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+    color:#2c2318;position:relative;
+    background:
+      radial-gradient(60% 50% at 24% 18%, rgba(255,246,222,.75), transparent 70%),
+      radial-gradient(40% 36% at 92% 96%, rgba(110,74,36,.20), transparent 72%),
+      linear-gradient(160deg,#f2e8d5 0%,#e9dcc2 52%,#dfcaa6 100%);
+  }
+  /* 纸面噪点与暗角 */
+  body::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.5'/></svg>");}
+  body::after{content:'';position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 150px rgba(84,56,26,.22);}
+  .frame{position:absolute;inset:34px;border:1px solid rgba(70,46,20,.30)}
+  .frame::before{content:'';position:absolute;inset:9px;border:1px dashed rgba(70,46,20,.16)}
+  .wrap{position:relative;display:flex;height:100%;padding:96px 96px 84px;gap:64px}
+  .left{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .kicker{font-size:20px;letter-spacing:.52em;color:rgba(64,42,20,.66)}
+  .kicker span{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;letter-spacing:.30em;color:rgba(64,42,20,.42);margin-left:18px}
+  h1{margin-top:30px;font-weight:400;font-size:148px;line-height:1.06;letter-spacing:.10em;color:#332414}
+  h1 i{font-style:normal;color:#9b3a24}
+  .rule{height:10px;width:190px;margin:40px 0 34px;
+    background:repeating-linear-gradient(90deg,#9b3a24 0 10px,transparent 10px 20px)}
+  .line{font-size:31px;line-height:2.05;letter-spacing:.06em;color:#38291a}
+  .feats{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:16px 30px;max-width:660px}
+  .feats p{font-size:20px;letter-spacing:.04em;color:#4a3a26;display:flex;gap:12px;align-items:baseline}
+  .feats b{font-weight:400;color:#9b3a24;font-size:18px}
+  .url{margin-top:52px;display:flex;align-items:center;gap:16px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:19px;letter-spacing:.10em;color:rgba(56,36,16,.72)}
+  .url i{display:block;width:44px;height:1px;background:#9b3a24}
+  .right{width:560px;display:flex;align-items:center;justify-content:center}
+  .photo{background:#fbf6ea;padding:20px 20px 0;transform:rotate(2.4deg);
+    box-shadow:0 22px 46px -18px rgba(56,33,11,.45), 0 2px 0 rgba(255,255,255,.6) inset;}
+  .photo img{display:block;width:520px;height:325px;object-fit:cover}
+  .photo figcaption{padding:20px 6px 24px;text-align:center;font-family:"KaiTi","STKaiti","Kaiti SC",serif;
+    font-size:22px;letter-spacing:.14em;color:#5a4630}
+  .seal{position:absolute;right:64px;top:60px;width:76px;height:76px;border:3px solid rgba(158,52,34,.72);
+    border-radius:8px;display:flex;align-items:center;justify-content:center;transform:rotate(6deg);
+    font-family:"KaiTi","STKaiti",serif;font-size:46px;color:rgba(158,52,34,.92);
+    background:radial-gradient(circle at 34% 30%, rgba(158,52,34,.10), transparent 70%);}
+  .foot{position:absolute;left:0;right:0;bottom:52px;text-align:center;font-size:15px;
+    letter-spacing:.42em;color:rgba(64,42,20,.44)}
+</style></head>
+<body>
+  <div class="frame"></div>
+  <div class="seal">吉</div>
+  <div class="wrap">
+    <div class="left">
+      <p class="kicker">一个人的手账<span>A JOURNAL OF ONE</span></p>
+      <h1>吉光<i>片羽</i></h1>
+      <div class="rule"></div>
+      <p class="line">落在一个人生命里的吉光片羽，<br>一页一页贴成自己的手账。</p>
+      <div class="feats">
+        <p><b>壹</b>3D 长廊，小狐狸与它的窝</p>
+        <p><b>贰</b>手账本书架，加层加架随心</p>
+        <p><b>叁</b>贴纸工作台，动态静态皆可贴</p>
+        <p><b>肆</b>十六页手账，五岁到三十五岁</p>
+      </div>
+      <p class="url"><i></i>37nykd9m8z8gmfxms5z.traesite.cn</p>
+    </div>
+    <div class="right">
+      <figure class="photo">
+        <img src="/screenshots/01-corridor.jpg" alt="">
+        <figcaption>长廊最左边，是小狐狸的窝</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p class="foot">在 TRAE 中完成 · 打开浏览器就能走进去的手账</p>
+</body></html>
