@@ -535,19 +535,6 @@
     color:rgba(233,220,196,.72);text-shadow:2px 2px 0 rgba(0,0,0,.5);white-space:nowrap;
   }
 
-  /* ---------- 竖着拿手机时的提示 ---------- */
-  .turn-hint{
-    position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:285;
-    display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;white-space:nowrap;
-    background:rgba(42,29,18,.92);color:#f3e7cf;border:1px solid rgba(233,220,196,.3);
-    font-family:var(--serif);font-size:12px;letter-spacing:.2em;
-  }
-  .turn-hint[hidden]{display:none}
-  .turn-hint button{
-    padding:6px 12px;border:1px solid #d9663a;background:#d9663a;color:#fff;cursor:pointer;
-    font-family:var(--serif);font-size:12px;letter-spacing:.2em;
-  }
-
   /* ---------- 移动端：横过来的手机（屏幕很矮） ---------- */
   @media (max-height:520px){
     .topbar{padding:12px 18px}
@@ -852,6 +839,16 @@
     .wb-dock-row{flex-direction:row;flex-wrap:wrap}
     .wb-dock-row .wb-save{flex:1 1 200px;flex-direction:row}
   }
+  /* 移动端横屏：贴纸库在左、工具坞在右，画纸在中间（类似桌面但更紧凑） */
+  @media (max-width:900px) and (orientation: landscape){
+    .workbench{width:calc(100vw - 16px);height:calc(100vh - 16px)}
+    .wb-lib{left:8px;top:8px;bottom:8px;right:auto;width:min(200px,32vw);max-height:none}
+    .wb-lib.collapsed{bottom:auto;width:154px}
+    .wb-dock{right:8px;top:8px;bottom:8px;left:auto;width:min(184px,29vw);max-height:none}
+    .wb-dock.collapsed{bottom:auto;width:164px}
+    .wb-dock-row{flex-direction:column}
+    .wb-dock-row .wb-save{flex:none;flex-direction:column}
+  }
 
   /* ---------- 光线：自定义时间段 ---------- */
   .light-panel{
@@ -1116,23 +1113,8 @@
   /* 多选模式：点谁谁入选，再点取消 */
   .multi-on .piece,.multi-on .sticker{cursor:crosshair}
 
-  /* 手机/窄屏：版块按文档流排列，给出上移/下移/删除 */
+  /* 手机/窄屏：版块照搬桌面自由拼贴，用整体缩放适配 */
   .flow-tools{display:none}
-  @media (max-width: 860px){
-    .flow-tools{
-      display:flex;gap:8px;justify-content:flex-end;padding:4px 2px 0;
-    }
-    .flow-tools button{
-      width:34px;height:30px;border:1px solid rgba(90,74,54,.22);
-      background:rgba(255,252,244,.7);font-size:12px;color:var(--ink-2);
-      display:grid;place-items:center;
-    }
-    .flow-tools button:active{background:var(--ink);color:var(--paper)}
-    .rz{display:none !important}
-    .del-handle{display:none !important}
-    .fit-handle{display:none !important}
-    .grip{display:none !important}
-  }
 
   /* 拖动抓手 */
   .grip{
@@ -1859,21 +1841,11 @@
     .book b{font-size:16px}
     .hud{padding:0 22px 22px}
     .legend{display:none}
-    .column-inner{padding:30px 26px 110px 40px}
-    .column-inner::before{display:none}
-    .collage{min-height:0 !important;height:auto !important}
-    .piece{position:relative !important;left:auto !important;top:auto !important;
-      width:100% !important;transform:none !important;margin-bottom:48px;outline:none !important}
-    .rot-handle{display:none}
     .collage-tip{display:none}
     .ed:hover,.ed:focus{background:transparent;box-shadow:none}
     .library{padding:14px 14px 16px}
     .lib-grid{grid-template-columns:repeat(2,1fr)}
-    .del-handle{display:none}
-    .fit-handle{display:none}
-    .grip{display:none}
     .img-swap{opacity:1}
-    .collage > .blk{margin-bottom:48px}
 
     .col-head{padding:4px 0 10px}
     .col-brief{font-size:11px;letter-spacing:.18em}
@@ -1920,12 +1892,6 @@
 
 <!-- 右上角：吉光片羽，点一下回到长廊入口 -->
 <button class="brand-home" id="brandHome" title="回到长廊入口"><i>吉</i>吉光片羽</button>
-
-<!-- 竖着拿手机时的提示 -->
-<div class="turn-hint" id="turnHint" hidden>
-  <span>横过来看更舒服</span>
-  <button id="turnGo">横屏</button>
-</div>
 
 <!-- 书架管理员：游戏式对话框（像素风边框，文字不像素），点长廊里的小纸箱打开 -->
 <div class="lib-mask" id="libMask" hidden></div>
@@ -4800,12 +4766,15 @@ function renderColumn(id) {
   updateUndoBtn(id);
   syncDock();
   bindNote(id);
+  fitColumnMobile();      /* 移动端先固定设计宽度，让版块按稳定宽度排版 */
   buildCollage(id, state);
   hydratePhotos(columnEl);
   /* 自带的默认页：第一次打开时自动排一次版（等照片量好高度再排） */
   let fresh = false;
   try { fresh = !localStorage.getItem(LIB_KEY + id); } catch (e) { fresh = false; }
   if (fresh) autoArrangeFreshPage(id);
+  /* 排版与图片加载后再校正一次缩放后的占位高度 */
+  requestAnimationFrame(() => requestAnimationFrame(() => fitColumnMobile()));
 }
 
 /* 还没被改过的默认页：等图片加载完，自动排一次版 */
@@ -5099,7 +5068,7 @@ function applyAuto(id, opt = {}) {
   const pieces = [...collage.querySelectorAll('.piece')];
   if (pieces.length !== state.blocks.length) return false;
 
-  const narrow = window.matchMedia('(max-width: 860px)').matches;
+  const narrow = false;   /* 移动端照搬桌面自由拼贴，改由 fitColumnMobile 整体缩放 */
   const prof = PROFILES[state.profile || profileOf(id)] || PROFILES.balanced;
 
   /* 窄屏走文档流，只记录顺序；贴纸在文末排成行 */
@@ -5321,6 +5290,30 @@ function scaleManual(id) {
   setState(id, state);
 }
 
+/* 移动端手账页内：照搬桌面自由拼贴，整体等比例缩放（不堆叠成文档流） */
+function fitColumnMobile() {
+  const inner = columnEl.querySelector('.column-inner');
+  if (!inner) return;
+  if (!window.matchMedia('(max-width: 860px)').matches) {
+    inner.style.width = '';
+    inner.style.transform = '';
+    inner.style.transformOrigin = '';
+    inner.style.marginRight = '';
+    inner.style.marginBottom = '';
+    return;
+  }
+  const base = (activeState && activeState.baseWidth) || 1044;   /* 拼贴区基准宽度 */
+  const design = base + 156;                                      /* 左右 padding 96 + 60 */
+  const vw = document.documentElement.clientWidth;
+  const scale = Math.min(1, vw / design);
+  inner.style.width = design + 'px';
+  const h = inner.offsetHeight;                                   /* design 宽度下的真实高度 */
+  inner.style.transform = 'scale(' + scale + ')';
+  inner.style.transformOrigin = 'top left';
+  inner.style.marginRight = Math.round(-design * (1 - scale)) + 'px';
+  inner.style.marginBottom = Math.round(-h * (1 - scale)) + 'px';
+}
+
 let resizeTimer = null;
 let resizeBound = false;
 function bindResize() {
@@ -5330,7 +5323,7 @@ function bindResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (!columnEl.classList.contains('open') || !activeState) return;
-      if (window.matchMedia('(max-width: 860px)').matches) return;
+      if (window.matchMedia('(max-width: 860px)').matches) { fitColumnMobile(); return; }
       if (activeState.mode === 'auto') applyAuto(activeId, { noReflow: true });
       else scaleManual(activeId);
     }, 280);
@@ -5786,7 +5779,7 @@ function buildCollage(id, state) {
 
   if (!state.blocks.length) { collage.style.height = '380px'; mountStickers(id, state, collage); return; }
 
-  const narrow = window.matchMedia('(max-width: 860px)').matches;
+  const narrow = false;   /* 移动端照搬桌面自由拼贴，改由 fitColumnMobile 整体缩放 */
   const originals = [...collage.children];
   const cw = collage.clientWidth || 900;
   const pieces = [];
@@ -9715,7 +9708,7 @@ function wbInit() {
     libBtn.setAttribute('aria-pressed', collapsed ? 'false' : 'true');
   };
   if (libBtn && lib) {
-    if (window.matchMedia('(max-width:780px)').matches) lib.classList.add('collapsed');
+    if (window.matchMedia('(pointer:coarse)').matches) lib.classList.add('collapsed');
     syncLibBtn();
     libBtn.addEventListener('click', () => {
       lib.classList.toggle('collapsed');
@@ -9726,7 +9719,7 @@ function wbInit() {
   }
   const full = $('#wbDockToggle');
   const dock = $('#wbDock');
-  if (full && dock && window.matchMedia('(max-width:780px)').matches) {
+  if (full && dock && window.matchMedia('(pointer:coarse)').matches) {
     dock.classList.add('collapsed');
     full.textContent = '展开工具';
     full.setAttribute('aria-pressed', 'false');
@@ -9935,16 +9928,6 @@ async function tryLandscape() {
     if (window.matchMedia('(pointer:coarse)').matches) tryLandscape();
   };
   window.addEventListener('pointerdown', lockOnce, { once: true });
-  /* 竖着拿手机时给个提示；点一下尝试全屏并锁定横屏 */
-  const hint = $('#turnHint');
-  const syncHint = () => {
-    if (!hint) return;
-    hint.hidden = !(window.innerHeight > window.innerWidth * 1.15 && window.innerWidth < 620);
-  };
-  syncHint();
-  window.addEventListener('resize', syncHint);
-  window.addEventListener('orientationchange', syncHint);
-  $('#turnGo')?.addEventListener('click', () => { tryLandscape(); });
 })();
 
 wbInit();
