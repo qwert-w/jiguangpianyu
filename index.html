@@ -6894,6 +6894,17 @@ const SKY_KEYS = [
   [1440, [17, 23, 35],    [23, 32, 47],    [10, 15, 24],    [110, 140, 190], 0.18, 74, 10]
 ];
 
+/* 手账页内的纸面关键帧：同一套光，纸色随分钟连续过渡（深夜深蓝灰 → 黎明暖白 →
+   白天暖纸 → 黄昏橙纸 → 入夜深蓝灰） */
+const PAPER_KEYS = [
+  [0,    [27, 35, 48],    [27, 35, 48],    [20, 26, 38],    [150, 175, 210], 0.16, 24, -4],
+  [360,  [246, 236, 220], [244, 232, 212], [238, 222, 198], [255, 244, 224], 0.55, 24, -4],
+  [480,  [239, 229, 211], [236, 226, 203], [229, 215, 191], [255, 250, 238], 0.55, 24, -4],
+  [990,  [238, 221, 195], [232, 210, 172], [221, 183, 140], [236, 170, 104], 0.42, 82, 98],
+  [1110, [43, 47, 63],    [42, 44, 60],    [27, 35, 48],    [110, 140, 190], 0.16, 82, 98],
+  [1440, [27, 35, 48],    [27, 35, 48],    [20, 26, 38],    [110, 140, 190], 0.16, 82, 98]
+];
+
 function autoPeriod(min, sched) {
   const s = sched || LIGHTS.book.sched;
   if (min < s.dawn || min >= s.night) return 'night';
@@ -6942,6 +6953,27 @@ function skyBackground(min) {
          `linear-gradient(172deg, rgb(${top}) 0%, rgb(${mid}) 56%, rgb(${bot}) 100%)`;
 }
 
+/* 手账页内的纸面：和长廊同一套光，按分钟在纸色关键帧间插值 */
+function paperBackground(min) {
+  let a = PAPER_KEYS[0], b = PAPER_KEYS[PAPER_KEYS.length - 1];
+  for (let i = 0; i < PAPER_KEYS.length - 1; i++) {
+    if (min >= PAPER_KEYS[i][0] && min <= PAPER_KEYS[i + 1][0]) {
+      a = PAPER_KEYS[i]; b = PAPER_KEYS[i + 1]; break;
+    }
+  }
+  const k = b[0] === a[0] ? 0 : (min - a[0]) / (b[0] - a[0]);
+  const top = mixRGB(a[1], b[1], k);
+  const mid = mixRGB(a[2], b[2], k);
+  const bot = mixRGB(a[3], b[3], k);
+  const glow = mixRGB(a[4], b[4], k);
+  const ga = mixChannel(a[5], b[5], k).toFixed(3);
+  const gx = mixChannel(a[6], b[6], k).toFixed(1);
+  const gy = mixChannel(a[7], b[7], k).toFixed(1);
+  return `radial-gradient(64% 56% at ${gx}% ${gy}%, rgba(${glow},${ga}), rgba(${glow},0) 64%),` +
+         `radial-gradient(86% 72% at 88% 98%, rgba(${bot},.16), rgba(${bot},0) 60%),` +
+         `linear-gradient(172deg, rgb(${top}) 0%, rgb(${mid}) 56%, rgb(${bot}) 100%)`;
+}
+
 /* 一套光的「此刻」：自动跟现在、自定跟手动时间、昼 / 夜直接锁死 */
 function lightNow(L) {
   const min = L.mode === 'custom' ? L.manual : nowMinute();
@@ -6956,6 +6988,16 @@ function applyBookLight() {
   document.body.dataset.light = period;
   if (stage) stage.style.background = (L.mode === 'auto' || L.mode === 'custom')
     ? skyBackground(skyMinute(min, L.sched)) : '';
+  /* 手账页内同一套光：纸面也按分钟连续过渡 */
+  if (columnEl) {
+    if (L.mode === 'auto' || L.mode === 'custom') {
+      columnEl.style.background = paperBackground(skyMinute(min, L.sched));
+      columnEl.style.backgroundAttachment = 'fixed';
+    } else {
+      columnEl.style.background = '';
+      columnEl.style.backgroundAttachment = '';
+    }
+  }
 }
 
 function applyLight() {
