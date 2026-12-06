@@ -688,12 +688,11 @@
   .wb-note{font-family:var(--serif);font-size:11px;letter-spacing:.12em;color:var(--ink-3);margin:0}
   .wb-float-head{
     display:flex;align-items:center;gap:8px;flex:none;height:34px;padding:0 9px;
-    background:#e7d6b8;border-bottom:2px solid rgba(59,43,24,.3);cursor:move;user-select:none;
+    background:#e7d6b8;border-bottom:2px solid rgba(59,43,24,.3);cursor:default;user-select:none;
   }
   .wb-float-head b{font-family:var(--serif);font-weight:400;font-size:12px;letter-spacing:.18em;color:var(--ink)}
-  .wb-float-head span{margin-left:auto;font-size:8px;letter-spacing:.14em;color:var(--ink-3)}
   .wb-float-head button{
-    width:22px;height:22px;padding:0;border:1px solid rgba(59,43,24,.35);background:#f7ecd8;
+    width:22px;height:22px;padding:0;margin-left:auto;border:1px solid rgba(59,43,24,.35);background:#f7ecd8;
     color:var(--ink-2);font-size:14px;line-height:18px;cursor:pointer;
   }
 
@@ -1919,7 +1918,7 @@
   </header>
   <div class="wb-main">
     <aside class="wb-lib" id="wbLib">
-      <div class="wb-float-head" data-float-drag="wbLib"><b>贴纸库</b><span>拖动移位</span><button type="button" data-float-collapse="wbLib" aria-label="收起贴纸库">−</button></div>
+      <div class="wb-float-head"><b>贴纸库</b><button type="button" data-float-collapse="wbLib" aria-label="收起贴纸库">−</button></div>
       <div class="wb-lib-top">
         <input id="wbSearch" type="search" placeholder="搜贴纸的名字" autocomplete="off">
         <div class="wb-chips" id="wbChips">
@@ -1944,7 +1943,7 @@
       </div>
       <p class="wb-sel" id="wbSelInfo"></p>
       <div class="wb-dock" id="wbDock">
-      <div class="wb-float-head" data-float-drag="wbDock"><b>工具坞</b><span>拖动移位</span><button type="button" data-float-collapse="wbDock" aria-label="收起工具坞">−</button></div>
+      <div class="wb-float-head"><b>工具坞</b><button type="button" data-float-collapse="wbDock" aria-label="收起工具坞">−</button></div>
       <div class="wb-toolgroup" id="wbLayerGroup" hidden>
         <p class="wb-gtitle">当前图层</p>
         <div class="wb-tools" id="wbLayerTools">
@@ -8875,6 +8874,14 @@ function initShelf3D() {
     foxState.x = NEST_X;                 /* 一开始就窝在窝里 */
     fox.position.x = NEST_X;
     cam.position.x = LEFT_EDGE + (cam.userData.halfW || 7);
+    /* 截图用：?shelf=1 镜头与狐狸直接放到书架旁 */
+    try {
+      if (new URLSearchParams(location.search).get('shelf')) {
+        foxState.x = SHELF_X + 3.4;
+        fox.position.x = foxState.x;
+        cam.position.x = SHELF_X - 1.2;
+      }
+    } catch (e) {}
     requestAnimationFrame(frame);
   } catch (err) {
     if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
@@ -9691,8 +9698,7 @@ function wbInit() {
   const wb = $('#workbench');
   if (!wb) return;
   makeFloatingDraggable('workbench');
-  makeFloatingDraggable('wbLib');
-  makeFloatingDraggable('wbDock');
+  /* 贴纸库固定左侧、工具坞固定右侧，不做悬浮拖动；工作台本体仍可拖动 */
   const cv = $('#wbCanvas');
   WB.canvas = cv; WB.ctx = cv.getContext('2d');
   WB.over = $('#wbOverlay'); WB.octx = WB.over.getContext('2d');
@@ -9931,6 +9937,13 @@ async function tryLandscape() {
 })();
 
 wbInit();
+
+/* 截图/演示：URL 带 ?wb=1 时自动打开贴纸工作台 */
+try {
+  if (new URLSearchParams(location.search).has('wb')) {
+    setTimeout(() => openWorkbench(), 900);
+  }
+} catch (e) {}
 
 /* ==================== 改名：册名 / 页名 ==================== */
 const renamePanel = $('#renamePanel');
