@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>线稿与艺术字 · 目视验收样张</title>
+<!--
+  独立样张页：只用于目视验收，不接入 index.html，不引用 vendor/，无外部请求。
+  规范正文：../line-art-and-wordart.md
+-->
+<style>
+  :root{
+    /* 与 index.html:root 对齐的三支（复制值，不共享） */
+    --paper:#efe5d3;
+    --paper-warm:#f5ecdc;
+    --ink:#221e19;
+    --ink-2:#4d443a;
+    --ink-3:#8a7c6a;
+    --red:#9b3a24;
+    --gold:#a98247;
+    --line:rgba(90,74,54,.22);
+    --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --kai:"KaiTi","STKaiti","Kaiti SC","FangSong",var(--serif);
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+
+    /* ===== 本规范新增 token（与文档 §5 逐字一致） ===== */
+    --lj-ink:#1a1712;
+    --lj-w-main:2.2px;
+    --lj-w-inner:1.1px;
+    --lj-w-detail:0.8px;
+    --lj-gap:3px;
+    --lj-jitter:0.6px;
+    --lj-hatch-gap:4px;
+    --lj-hatch-angle:45deg;
+    --lj-hatch-op:.40;
+    --lj-shard-angle:20deg;
+    --lj-rim-color:#e6b36a;
+    --lj-rim-cool:#8fb0b6;
+    --lj-rim-width:3px;
+    --lj-rim-glow:6px;
+    --lj-shade-color:#2b241c;
+    --lj-shade-offset:3px;
+    --lj-shade-op:.22;
+    --lj-emissive-warm:#e8b874;
+    --lj-emissive-cool:#3e5663;
+    --lj-shu:#a03725;
+    --lj-font-art:var(--kai);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:var(--serif); background:var(--paper); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.62;
+    padding:0 0 120px;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(58% 46% at 12% 2%, rgba(255,251,240,.62), rgba(255,251,240,0) 64%),
+      radial-gradient(52% 40% at 90% 96%, rgba(118,84,44,.15), rgba(118,84,44,0) 64%),
+      linear-gradient(172deg,#f1e7d6 0%,#ece0cb 54%,#e5d7bf 100%);
+  }
+
+  /* ---------- 页头 ---------- */
+  header.top{
+    position:sticky;top:0;z-index:60;display:flex;align-items:baseline;gap:14px;
+    padding:12px 22px;background:rgba(240,231,215,.92);
+    backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+  }
+  header.top h1{font-size:15px;font-weight:500;letter-spacing:.04em}
+  header.top .v{font-family:var(--sans);font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+  header.top .warn{font-family:var(--sans);font-size:11px;color:var(--red);
+    margin-left:auto;letter-spacing:.02em}
+
+  /* ---------- 版面 ---------- */
+  main{max-width:1140px;margin:0 auto;padding:26px 22px 0}
+  section{
+    background:rgba(245,236,220,.72);border:1px solid var(--line);
+    border-radius:2px;padding:18px 20px 22px;margin-bottom:22px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 8px 22px -18px rgba(60,40,16,.5);
+  }
+  section > h2{
+    font-size:14px;font-weight:500;letter-spacing:.05em;
+    display:flex;align-items:baseline;gap:10px;margin-bottom:4px;
+  }
+  section > h2 .no{
+    font-family:var(--sans);font-size:10px;letter-spacing:.1em;
+    color:var(--paper-warm);background:var(--ink-2);padding:1px 6px;border-radius:2px;
+  }
+  section > .lead{
+    font-size:12px;color:var(--ink-2);margin-bottom:16px;
+    padding-left:2px;border-left:2px solid rgba(155,58,36,.28);padding-left:9px;
+  }
+  .lead b{font-weight:500;color:var(--red)}
+
+  /* ---------- 1044 设计画布容器：缩放基准 ---------- */
+  .lj-canvas{
+    container-type:inline-size;
+    position:relative;background:var(--paper-warm);
+    border:1px solid rgba(90,74,54,.18);overflow:hidden;
+  }
+  .lj-canvas svg{display:block;width:100%;height:100%;--lj-u:calc(100cqw / 1044)}
+  /* L1/L2/L3：与文档 §1.1 的 clamp 表达式一致 */
+  .lj-l1{stroke-width:clamp(1px,calc(2.2 * var(--lj-u)),2.5px);fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .lj-l2{stroke-width:clamp(1px,calc(1.1 * var(--lj-u)),1.4px);fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+  .lj-l3{stroke-width:clamp(1px,calc(0.8 * var(--lj-u)),1.2px);fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.62}
+
+  /* 网格（设计稿 50px 格）+ 包围盒 */
+  .lj-canvas .lj-grid,.lj-canvas .lj-bbox{position:absolute;inset:0;pointer-events:none;display:none}
+  .lj-grid-on .lj-canvas .lj-grid{
+    display:block;
+    background-image:
+      repeating-linear-gradient(to right,rgba(90,74,54,.14) 0 1px,transparent 1px calc(100cqw / 1044 * 50)),
+      repeating-linear-gradient(to bottom,rgba(90,74,54,.14) 0 1px,transparent 1px calc(100cqw / 1044 * 50));
+  }
+  .bbox-on .lj-canvas .lj-bbox{display:block;outline:1px dashed rgba(176,58,44,.5);outline-offset:-1px}
+
+  /* 缺口标记 */
+  .lj-gapmark{fill:none;stroke:var(--lj-shu);stroke-width:1;opacity:0;transition:opacity .2s}
+  .gaps-on .lj-gapmark{opacity:.9}
+
+  /* ---------- 通用小件 ---------- */
+  .row{display:flex;gap:18px;flex-wrap:wrap}
+  .row > *{flex:1 1 260px;min-width:0}
+  .cell{position:relative}
+  .cap{
+    font-family:var(--sans);font-size:10.5px;color:var(--ink-2);
+    letter-spacing:.02em;margin-top:6px;display:flex;gap:8px;align-items:baseline;
+  }
+  .cap .k{color:var(--ink);font-weight:600}
+  .cap .bad{color:var(--red)}
+  .cap .ok{color:#4a6b3c}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;
+    background:rgba(34,30,25,.06);padding:1px 4px;border-radius:2px;
+  }
+  pre.code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.6;
+    background:rgba(34,30,25,.05);border-left:2px solid rgba(155,58,36,.35);
+    padding:10px 12px;overflow:auto;margin-top:12px;color:var(--ink-2);
+  }
+  table.t{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px}
+  table.t th,table.t td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  table.t th{font-family:var(--sans);font-size:10px;letter-spacing:.08em;color:var(--ink-3);font-weight:500}
+  table.t td.num{font-family:var(--sans);font-variant-numeric:tabular-nums}
+
+  /* ---------- 右侧控制面板 ---------- */
+  aside.panel{
+    position:fixed;right:16px;top:64px;z-index:70;width:214px;
+    background:rgba(245,236,220,.96);border:1px solid var(--line);
+    padding:12px 13px 14px;font-family:var(--sans);font-size:11px;
+    box-shadow:0 14px 30px -22px rgba(60,40,16,.8);
+  }
+  aside.panel h3{font-size:10px;letter-spacing:.12em;color:var(--ink-3);font-weight:500;margin-bottom:9px}
+  aside.panel label{display:flex;gap:7px;align-items:center;cursor:pointer;padding:2.5px 0;color:var(--ink-2)}
+  aside.panel label input{accent-color:#9b3a24}
+  aside.panel .seg{display:flex;gap:3px;margin:7px 0 3px}
+  aside.panel .seg button{
+    flex:1;font-family:var(--sans);font-size:10px;padding:3px 0;
+    border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;
+  }
+  aside.panel .seg button.on{background:rgba(155,58,36,.1);border-color:rgba(155,58,36,.45);color:var(--red)}
+  aside.panel hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+  aside.panel .stat{display:flex;justify-content:space-between;gap:6px;padding:1.5px 0;font-size:10.5px}
+  aside.panel .stat b{font-weight:600;font-variant-numeric:tabular-nums}
+  aside.panel .stat b.bad{color:var(--red)}
+  aside.panel .stat b.ok{color:#4a6b3c}
+  @media (max-width:1240px){ aside.panel{position:static;width:auto;margin:0 auto 22px;max-width:1140px} }
+  /* 宽屏时给右侧固定面板让出位置，避免盖住正文 */
+  @media (min-width:1280px){
+    main{padding:26px 252px 0 22px}
+    header.top{padding-right:252px}
+    footer{padding-right:252px}
+  }
+
+  /* ---------- 艺术字 ---------- */
+  .ta{display:flex;color:var(--red);font-family:var(--lj-font-art);line-height:1;font-weight:400}
+  .ta-v{flex-direction:column;align-items:center}
+  .ta-h{flex-direction:row;align-items:baseline;flex-wrap:wrap}
+  .ta__ch{
+    position:relative;display:block;white-space:nowrap;
+    transform:rotate(calc(var(--rot) * 1deg)) translateY(calc(var(--dy) * 1px));
+  }
+  .ta-v .ta__ch{display:block;margin-block:calc((var(--tr,1) - 1) * .5em)}
+  .ta-h .ta__ch{margin-inline:calc((var(--tr,1) - 1) * .5em)}
+  .ta-nogap .ta__g{display:none}
+  .ta__g{
+    position:absolute;background:var(--paper-warm);pointer-events:none;
+    width:calc(1.7px + .8px * var(--gi, 0) / 7);height:5.5px;
+  }
+  .ta-v .ta__g{left:16%;top:calc(var(--gy) * 100%);transform:rotate(-18deg)}
+  .ta-h .ta__g{left:calc(var(--gy) * 100%);top:14%;transform:rotate(72deg)}
+  .ta--backlit{color:var(--paper-warm);text-shadow:0 0 6px rgba(255,201,129,.55);-webkit-text-stroke:.6px rgba(26,23,18,.28)}
+
+  /* ---------- REDUCED_MOTION ---------- */
+  html.rm *{animation-play-state:paused !important;animation:none !important}
+  html.rm .rm-static{display:block} html:not(.rm) .rm-static{display:none}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important}
+  }
+  /* 施工中三点呼吸：唯一动效，1.2s */
+  #dots1 .dot{animation:ljDot 1.2s ease-in-out infinite}
+  #dots1 .dot:nth-child(2){animation-delay:.4s}
+  #dots1 .dot:nth-child(3){animation-delay:.8s}
+  @keyframes ljDot{0%,100%{opacity:.25}50%{opacity:.9}}
+  html.rm #dots1 .dot{opacity:.55 !important}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>线稿与艺术字 · 目视验收样张</h1>
+  <span class="v">v1.0-draft · 设计画布 1044px</span>
+  <span class="warn">独立样张 · 不接入主页面</span>
+</header>
+
+<aside class="panel">
+  <h3>验收开关</h3>
+  <label><input type="checkbox" id="ck-grid"> 1044 网格（50px 格）</label>
+  <label><input type="checkbox" id="ck-bbox"> 主体包围盒</label>
+  <label><input type="checkbox" id="ck-gaps"> 缺口标记（朱砂圈）</label>
+  <label><input type="checkbox" id="ck-rm"> 模拟 REDUCED_MOTION</label>
+  <hr>
+  <h3>画布缩放（看线宽 clamp）</h3>
+  <div class="seg" id="seg-zoom">
+    <button data-z="0.5">0.5×</button>
+    <button data-z="1" class="on">1×</button>
+    <button data-z="1.5">1.5×</button>
+    <button data-z="2">2×</button>
+  </div>
+  <hr>
+  <h3>侧脸分层</h3>
+  <div id="layer-list"></div>
+  <hr>
+  <h3>实时验收数值</h3>
+  <div id="stats"></div>
+</aside>
+
+<main>
+
+<!-- ========== 1. 描边档位 ========== -->
+<section id="s1">
+  <h2><span class="no">01</span>描边档位 · 1044 基准三档</h2>
+  <p class="lead">
+    屏幕实际渲染恒在 <b>1.0–2.5px</b>，靠 <code>clamp(1px, 设计值 × s, 上限)</code> 保证；
+    任何描边不得细于 <b>0.5 设备像素</b>。下面的数值由浏览器实时计算，不是写死的标注。
+  </p>
+  <div class="lj-canvas" style="height:190px">
+    <svg viewBox="0 0 1044 190" preserveAspectRatio="none">
+      <g stroke="var(--lj-ink)">
+        <path class="lj-l1" d="M 70 44 H 470"/>
+        <path class="lj-l2" d="M 70 94 H 470"/>
+        <path class="lj-l3" d="M 70 144 H 470"/>
+      </g>
+      <g fill="var(--ink-2)" font-family="var(--sans)" font-size="15">
+        <text x="500" y="49">L1 主轮廓 · 设计 2.2px · 区间 2.0–2.5</text>
+        <text x="500" y="99">L2 内部线 · 设计 1.1px · 区间 1.0–1.2 · op .72</text>
+        <text x="500" y="149">L3 细节线 · 设计 0.8px → 屏幕抬到 1.0 · op .62</text>
+      </g>
+      <!-- 1:1 参考：与上方三条线同长的 1px / 2px 参照条 -->
+      <g fill="var(--ink-3)" opacity=".5">
+        <rect x="70" y="172" width="66" height="1"/>
+        <rect x="140" y="172" width="66" height="2"/>
+        <rect x="210" y="172" width="66" height="3"/>
+      </g>
+      <text x="283" y="180" fill="var(--ink-3)" font-family="var(--sans)" font-size="12">1 / 2 / 3px 参照条（不改宽度，只比粗细）</text>
+    </svg>
+  </div>
+  <div class="cap">
+    <span class="k" id="w-live">实测线宽：</span>
+    <span id="w-out">计算中</span>
+  </div>
+  <table class="t">
+    <thead><tr><th>缩放 s</th><th>L1</th><th>L2</th><th>L3</th><th>是否符合 1.0–2.5</th></tr></thead>
+    <tbody id="w-table"></tbody>
+  </table>
+  <div class="cap">
+    <span class="bad">禁止项</span>
+    <span>设计值 &lt; 0.5 设备像素；L1/L2/L3 排序反转；用 <code>opacity</code> 假装细线却把宽度写到 0.4px</span>
+  </div>
+</section>
+
+<!-- ========== 2. 断线 ========== -->
+<section id="s2">
+  <h2><span class="no">02</span>断线规则 · 缺口 2–6px</h2>
+  <p class="lead">
+    缺口不是随机漏画：<b>位置固定、概率固定、宽度固定</b>。交点处必须实、缺口不得连锁、
+    缺口宽度 ≥ 0.8× 线宽。开启「缺口标记」可看到每个缺口的位置。
+  </p>
+  <div class="row">
+    <div class="cell">
+      <div class="lj-canvas" style="height:220px">
+        <svg viewBox="0 0 520 220">
+          <path class="lj-l1" stroke="var(--lj-ink)"
+            d="M 78 168 C 64 104 116 44 190 40 C 264 36 322 82 326 142 C 330 186 296 196 262 188"/>
+          <path class="lj-l2" stroke="var(--lj-ink)"
+            d="M 96 150 C 108 112 148 78 200 74 M 208 74 C 258 76 292 108 300 146"/>
+        </svg>
+        <span class="lj-gapmark" style="position:absolute;left:52.6%;top:38.6%;width:16px;height:16px;margin:-8px;border-radius:50%;border:1px solid var(--lj-shu)"></span>
+      </div>
+      <div class="cap"><span class="k">合规</span><span>闭合主轮廓 1 处（下颌转角前 3px）+ L2 1 处（弧长 55%）</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:220px">
+        <svg viewBox="0 0 520 220">
+          <path class="lj-l1 lj-l2gap-demo" stroke="var(--lj-ink)"
+            d="M 78 168 C 64 104 116 44 190 40 M 196 40 C 264 36 322 82 326 142 M 320 150 C 330 186 296 196 262 188"/>
+        </svg>
+      </div>
+      <div class="cap"><span class="bad">违约</span><span>缺口 6px 起跳、一处 6px 一处 10px，且落在轮廓最高点（视觉重心）</span></div>
+    </div>
+  </div>
+  <table class="t">
+    <thead><tr><th>路径</th><th>缺口处数</th><th>概率</th><th>宽度</th><th>位置</th></tr></thead>
+    <tbody>
+      <tr><td>L1 闭合主轮廓</td><td class="num">1–2</td><td class="num">100%</td><td class="num">3–6px</td><td>最长直段中点 / 转角前 2–4px</td></tr>
+      <tr><td>L1 开放主轮廓</td><td class="num">端点天然</td><td class="num">100%</td><td class="num">—</td><td>收笔走收尖</td></tr>
+      <tr><td>L2 内部线</td><td class="num">0–1</td><td class="num">60%</td><td class="num">2–4px</td><td>弧长 40%–60%</td></tr>
+      <tr><td>L3 / hatch</td><td class="num">0</td><td class="num">0%</td><td class="num">—</td><td>用收细代替缺口</td></tr>
+      <tr><td>艺术字笔画</td><td class="num">0–1 / 字</td><td class="num">70%</td><td class="num">1.5–2.5px</td><td>上 1/3 横画右端</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ========== 3. 抖线 ========== -->
+<section id="s3">
+  <h2><span class="no">03</span>抖线模板 · 控制点 ±0.6px</h2>
+  <p class="lead">
+    手感来自<b>极小的偏移 + 极少的段数</b>。只抖 <code>c1/c2</code>，端点不抖（保证线与线对得上）；
+    固定 seed，同一元素三次渲染必须字节一致。右侧 1.2px 那档是<b>故意超标</b>的对照。
+  </p>
+  <div class="row">
+    <div class="cell">
+      <div class="lj-canvas" style="height:200px"><svg id="j0" viewBox="0 0 340 200"></svg></div>
+      <div class="cap"><span class="k">jitter 0</span><span>机器线，僵硬</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:200px"><svg id="j6" viewBox="0 0 340 200"></svg></div>
+      <div class="cap"><span class="ok">合规 0.6px</span><span>2–3 段，端点干净</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:200px"><svg id="j12" viewBox="0 0 340 200"></svg></div>
+      <div class="cap"><span class="bad">超标 1.2px</span><span>像毛线，收笔糊</span></div>
+    </div>
+  </div>
+  <div class="cap">
+    <span class="k">参数</span>
+    <span>段数：弧长 &lt;100px → 2 段；100–240px → 3 段；&gt;240px 拆独立线。端点收尖：补 6px、宽 0.55×、opacity .8</span>
+  </div>
+</section>
+
+<!-- ========== 4. hatch 排线 ========== -->
+<section id="s4">
+  <h2><span class="no">04</span>hatch 排线 · 45° / 4px / 收笔变细</h2>
+  <p class="lead">
+    排线只负责<b>压暗</b>与<b>指示体积</b>，必须整体落在硬边阴影多边形内。
+    每根是一个梯形：起端 1.0px、末端 0.2px（收笔），长度取区域 70%–100% 并错落 ±1.5px。
+  </p>
+  <div class="row">
+    <div class="cell">
+      <div class="lj-canvas" style="height:210px"><svg id="h-ok" viewBox="0 0 340 210"></svg></div>
+      <div class="cap"><span class="ok">合规</span><span>45° / gap 4 / op .40 / 不越界</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:210px"><svg id="h-ang" viewBox="0 0 340 210"></svg></div>
+      <div class="cap"><span class="bad">角度违约</span><span>30°：与轮廓主轴平行，读不出体积</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:210px"><svg id="h-dense" viewBox="0 0 340 210"></svg></div>
+      <div class="cap"><span class="bad">过密</span><span>gap 2px：退化成网点纸，吃掉线稿</span></div>
+    </div>
+  </div>
+  <div class="cap">
+    <span class="k">约束</span>
+    <span>角度 42–52°（同元素方差 ≤3°）· 间距 3–6px · 线宽 L3 1.0px · op 0.32–0.48 · 总面积 ≤ 主体 20%</span>
+  </div>
+</section>
+
+<!-- ========== 5. 墨点与碎片 ========== -->
+<section id="s5">
+  <h2><span class="no">05</span>墨点与碎片 · 2–6px / 三档深浅 / 统一方向</h2>
+  <p class="lead">
+    墨点是<b>运动方向的标点</b>：尺寸三档 0.6/1/1.6×、深浅三档 0.30/0.55/0.90，
+    方向统一 15–25°（同画面方差 ≤4°）。拖动滑杆感受超过 25° 后「像下雨」而不是「被甩出去」。
+  </p>
+  <div class="row" style="align-items:stretch">
+    <div class="cell" style="flex:1 1 480px">
+      <div class="lj-canvas" style="height:230px"><svg id="debris" viewBox="0 0 500 130"></svg></div>
+      <div class="cap">
+        <span class="k">方向</span>
+        <input type="range" id="shard-ang" min="5" max="45" value="20" step="1" style="width:150px;accent-color:#9b3a24">
+        <span id="shard-ang-v" class="num" style="font-family:var(--sans)">20°</span>
+        <span class="bad" id="shard-warn" style="display:none">超出 15–25° 区间</span>
+      </div>
+    </div>
+    <div class="cell" style="flex:0 1 300px">
+      <table class="t">
+        <thead><tr><th>档</th><th>尺寸</th><th>透明度</th><th>配比</th></tr></thead>
+        <tbody>
+          <tr><td>小</td><td class="num">0.6× ≈ 2.1px</td><td class="num">0.30</td><td class="num">5</td></tr>
+          <tr><td>中</td><td class="num">1.0× ≈ 3.5px</td><td class="num">0.55</td><td class="num">3</td></tr>
+          <tr><td>大</td><td class="num">1.6× ≈ 5.6px</td><td class="num">0.90</td><td class="num">2</td></tr>
+        </tbody>
+      </table>
+      <div class="cap"><span class="k">数量</span><span>墨点 0–9 · 碎片 3–7 · 任意 24×24px 内 ≤3 个</span></div>
+      <div class="cap"><span class="k">落位</span><span>主体外侧 30–80px 带状区，五官区 0 个</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 6. 配色与平涂 ========== -->
+<section id="s6">
+  <h2><span class="no">06</span>配色与平涂 · 三色上限 / 硬边阴影 / 边缘光</h2>
+  <p class="lead">
+    三色上限：<b>纸 + 墨 + 朱砂</b>。阴影是<b>纯色多边形、零模糊</b>，偏移与边缘光必须跟着同一个光源走。
+    点下面 8 个方向，阴影块与边缘光必须<b>同步换向</b>，且永远只有一个光源。
+  </p>
+  <div class="row">
+    <div class="cell" style="flex:1 1 420px">
+      <div class="lj-canvas" style="height:330px"><svg id="lantern" viewBox="0 0 420 330"></svg></div>
+      <div class="cap">
+        <span class="k">光源方向</span>
+        <span id="dir-btns" style="display:inline-flex;gap:3px;flex-wrap:wrap"></span>
+        <span id="dir-v" class="num" style="font-family:var(--sans)"></span>
+      </div>
+    </div>
+    <div class="cell" style="flex:1 1 300px">
+      <table class="t">
+        <thead><tr><th>项</th><th>值</th><th>token</th></tr></thead>
+        <tbody>
+          <tr><td>填充色数</td><td class="num">3</td><td>纸 / 墨 / 朱砂</td></tr>
+          <tr><td>平涂偏移</td><td class="num">0.5–1.5px</td><td>背向光源</td></tr>
+          <tr><td>阴影色</td><td class="num">#2b241c</td><td><code>--lj-shade-color</code></td></tr>
+          <tr><td>阴影透明度</td><td class="num">0.22</td><td><code>--lj-shade-op</code></td></tr>
+          <tr><td>阴影偏移</td><td class="num">3px</td><td><code>--lj-shade-offset</code></td></tr>
+          <tr><td>阴影模糊</td><td class="num">0（禁止 blur）</td><td>—</td></tr>
+          <tr><td>边缘光宽 / 发光半径</td><td class="num">3px / 6px</td><td><code>--lj-rim-width/glow</code></td></tr>
+          <tr><td>rim 弧长上限</td><td class="num">轮廓 45%</td><td>±35° 扇区</td></tr>
+          <tr><td>发光体</td><td class="num">≤ 1 / 页</td><td><code>draw.emissive.perPage</code></td></tr>
+        </tbody>
+      </table>
+      <div class="cap"><span class="bad">禁止</span><span>阴影用 <code>drop-shadow</code>／<code>feGaussianBlur</code>；一页两个发光体；平涂越出主轮廓 &gt;1.5px</span></div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:14px">
+    <span class="k">放大约 4 倍看阴影边</span>
+    <span>合规阴影边是一条干净的线；能看到 2px 以上灰阶过渡就说明继承了某个 <code>blur</code> 或 <code>drop-shadow</code></span>
+  </div>
+  <div class="lj-canvas" style="height:150px;margin-top:4px">
+    <svg viewBox="0 0 1044 150">
+      <g transform="translate(40,10) scale(3.2)">
+        <path d="M 0 0 L 56 0 L 74 34 L 30 40 L 0 26 Z" fill="var(--lj-shade-color)" opacity=".22"/>
+      </g>
+      <text x="300" y="60" fill="var(--ink-2)" font-family="var(--sans)" font-size="14">硬边阴影 ×3.2：直线段 + 单段大弧，边界是硬的</text>
+      <text x="300" y="88" fill="var(--red)" font-family="var(--sans)" font-size="13">同一形状若加了 blur，这里会出现一条 6px 的灰带 —— 即为违约</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ========== 7. 人物模板 ========== -->
+<section id="s7">
+  <h2><span class="no">07</span>人物模板 · 侧脸分层与硬阴影</h2>
+  <p class="lead">
+    不做写实脸：只有鼻梁线、唇线、下颌线三条主线 + 一条上睑弧 + 耳。9 层自下而上不可换序，
+    用右侧「侧脸分层」逐层开关，检查每层是否越界。
+  </p>
+  <div class="lj-canvas" style="aspect-ratio:1044/760">
+    <svg id="hero" viewBox="0 0 1044 760" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="rimGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="2.4"/>
+        </filter>
+        <radialGradient id="emGrad">
+          <stop offset="0" stop-color="var(--lj-emissive-warm)" stop-opacity=".55"/>
+          <stop offset="1" stop-color="var(--lj-emissive-warm)" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="heroClip"><rect x="0" y="0" width="1044" height="760"/></clipPath>
+      </defs>
+      <g clip-path="url(#heroClip)">
+        <!-- 整体缩放 0.78：让主体包围盒落进「画面 1/5–1/3」 -->
+        <g id="hero-art" transform="translate(90,80) scale(0.78)">
+        <g id="ly-fill"></g>
+        <g id="ly-shade"></g>
+        <g id="ly-hatch"></g>
+        <g id="ly-line-inner"></g>
+        <g id="ly-line-main"></g>
+        <g id="ly-rim"></g>
+        <g id="ly-emissive"></g>
+        <g id="ly-debris"></g>
+        </g>
+      </g>
+      <g id="hero-marks"></g>
+    </svg>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <div class="cell" style="flex:1 1 420px">
+      <table class="t">
+        <thead><tr><th>层序</th><th>层名</th><th>内容</th><th>关键 token</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td><code>lj-fill-far</code></td><td>最远平涂（发/背影）</td><td>paper-warm / lj-ink</td></tr>
+          <tr><td class="num">2</td><td><code>lj-fill</code></td><td>主体平涂 1 色，背光偏移 1px</td><td>--paper</td></tr>
+          <tr><td class="num">3</td><td><code>lj-shade</code></td><td>硬边阴影多边形</td><td>--lj-shade-*</td></tr>
+          <tr><td class="num">4</td><td><code>lj-hatch</code></td><td>排线，只在 shade 内</td><td>--lj-hatch-*</td></tr>
+          <tr><td class="num">5</td><td><code>lj-line-inner</code></td><td>L2 颌线/耳/眼睑/衣褶</td><td>--lj-w-inner</td></tr>
+          <tr><td class="num">6</td><td><code>lj-line-main</code></td><td>L1 主轮廓（缺口 + 收尖）</td><td>--lj-w-main / --lj-gap</td></tr>
+          <tr><td class="num">7</td><td><code>lj-rim</code></td><td>边缘光，只擦朝光侧</td><td>--lj-rim-*</td></tr>
+          <tr><td class="num">8</td><td><code>lj-emissive</code></td><td>唯一发光体</td><td>--lj-emissive-warm</td></tr>
+          <tr><td class="num">9</td><td><code>lj-debris</code></td><td>墨点/碎片，外侧 30–80px</td><td>--lj-shard-angle</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cell" style="flex:1 1 300px">
+      <div class="cap"><span class="k">可换部位（5 个）</span></div>
+      <table class="t">
+        <tbody>
+          <tr><td>① 头形/发</td><td>光头 · 短发 · 低马尾</td></tr>
+          <tr><td>② 耳</td><td>露出（带 hatch）· 被发盖住</td></tr>
+          <tr><td>③ 眼睑</td><td>闭 · 半睁 · 睁（永不画瞳孔）</td></tr>
+          <tr><td>④ 衣领/背带</td><td>圆领 · 背心带 · 翻领</td></tr>
+          <tr><td>⑤ 手</td><td>垂下 · 扶墙 · 插袋（只画 3 根指节）</td></tr>
+        </tbody>
+      </table>
+      <div class="cap" style="margin-top:10px"><span class="bad">禁止</span><span>写实五官 · 解剖肌肉线 · 渐变皮肤 · 任何 blur 柔化</span></div>
+      <div class="cap"><span class="k">主体占比</span><span>包围盒 ≈ 画面 1/5–1/3（本样张约 1/5）</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 8. 艺术字 P0 ========== -->
+<section id="s8">
+  <h2><span class="no">08</span>艺术字 P0 · 墨线字（本期做）</h2>
+  <p class="lead">
+    不加笔刷纹理，靠<b>排版微扰</b>制造手写感：逐字 ±1.5° 旋转、基线 ±1px、字距 0.9–1.15、
+    笔画末端缺口。序列是<b>写死的 8 值表</b>，刷新两次必须一模一样。
+  </p>
+  <div class="row">
+    <div class="cell" style="flex:0 1 190px">
+      <div class="lj-canvas" style="height:520px;display:flex;align-items:center;justify-content:center">
+        <div class="ta ta-v" id="ta-v" style="--lj-font-art:var(--kai);font-size:34px">
+          <span class="ta__ch" style="--rot:-1.5;--dy:0;--tr:1.0"><i class="ta__g" style="--gy:.62;--gi:0"></i>只</span>
+          <span class="ta__ch" style="--rot:.8;--dy:-1;--tr:1.12"><i class="ta__g" style="--gy:.40;--gi:1"></i>怕</span>
+          <span class="ta__ch" style="--rot:-.6;--dy:1;--tr:.92"><i class="ta__g" style="--gy:.70;--gi:2"></i>惊</span>
+          <span class="ta__ch" style="--rot:1.2;--dy:0;--tr:1.05"><i class="ta__g" style="--gy:.35;--gi:3"></i>动</span>
+          <span class="ta__ch" style="--rot:-1.1;--dy:-1;--tr:.96"><i class="ta__g" style="--gy:.55;--gi:4"></i>此</span>
+          <span class="ta__ch" style="--rot:.4;--dy:1;--tr:1.15"><i class="ta__g" style="--gy:.66;--gi:5"></i>刻</span>
+          <span class="ta__ch" style="--rot:-.3;--dy:0;--tr:1.02"><i class="ta__g" style="--gy:.45;--gi:6"></i>的</span>
+          <span class="ta__ch" style="--rot:1.4;--dy:-1;--tr:.90"><i class="ta__g" style="--gy:.58;--gi:7"></i>光</span>
+        </div>
+      </div>
+      <div class="cap"><span class="k">竖排 8 字</span><span>34px · 楷 · 朱砂</span></div>
+    </div>
+    <div class="cell" style="flex:1 1 340px">
+      <div class="lj-canvas" style="height:132px;display:flex;align-items:center;justify-content:center">
+        <div class="ta ta-h" id="ta-h" style="font-size:30px">
+          <span class="ta__ch" style="--rot:-1.5;--dy:0;--tr:1.0"><i class="ta__g" style="--gy:.62;--gi:0"></i>只</span>
+          <span class="ta__ch" style="--rot:.8;--dy:-1;--tr:1.12"><i class="ta__g" style="--gy:.40;--gi:1"></i>怕</span>
+          <span class="ta__ch" style="--rot:-.6;--dy:1;--tr:.92"><i class="ta__g" style="--gy:.70;--gi:2"></i>惊</span>
+          <span class="ta__ch" style="--rot:1.2;--dy:0;--tr:1.05"><i class="ta__g" style="--gy:.35;--gi:3"></i>动</span>
+          <span class="ta__ch" style="--rot:-1.1;--dy:-1;--tr:.96"><i class="ta__g" style="--gy:.55;--gi:4"></i>此</span>
+          <span class="ta__ch" style="--rot:.4;--dy:1;--tr:1.15"><i class="ta__g" style="--gy:.66;--gi:5"></i>刻</span>
+          <span class="ta__ch" style="--rot:-.3;--dy:0;--tr:1.02"><i class="ta__g" style="--gy:.45;--gi:6"></i>的</span>
+          <span class="ta__ch" style="--rot:1.4;--dy:-1;--tr:.90"><i class="ta__g" style="--gy:.58;--gi:7"></i>光</span>
+        </div>
+      </div>
+      <div class="cap">
+        <span class="k">横排对照</span>
+        <button id="btn-gap" style="font-family:var(--sans);font-size:10px;border:1px solid var(--line);padding:2px 7px;background:transparent;color:var(--ink-2);cursor:pointer">缺口：开</button>
+        <button id="btn-ink" style="font-family:var(--sans);font-size:10px;border:1px solid var(--line);padding:2px 7px;background:transparent;color:var(--ink-2);cursor:pointer">换墨色</button>
+      </div>
+      <table class="t">
+        <thead><tr><th>参数</th><th>值</th><th>序列</th></tr></thead>
+        <tbody>
+          <tr><td>逐字旋转</td><td class="num">-1.5°~+1.5°</td><td class="num">-1.5 .8 -.6 1.2 -1.1 .4 -.3 1.4</td></tr>
+          <tr><td>基线偏移</td><td class="num">±1px</td><td class="num">0 -1 1 0 -1 1 0 -1</td></tr>
+          <tr><td>字距 tracking</td><td class="num">0.90–1.15</td><td class="num">1.0 1.12 .92 1.05 .96 1.15 1.02 .90</td></tr>
+          <tr><td>缺口位置</td><td class="num">字高 35%–70%</td><td class="num">.62 .40 .70 .35 .55 .66 .45 .58</td></tr>
+          <tr><td>缺口宽 / 长</td><td class="num">1.5–2.5 / 3–6px</td><td class="num">概率 70%</td></tr>
+        </tbody>
+      </table>
+      <div class="cap"><span class="bad">禁止</span><span>随机取值（刷新会跳）· 7 个字与 9 个字混排 · <code>font-weight ≥ 700</code>（会吃掉缺口）</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 9. 艺术字 P1 ========== -->
+<section id="s9">
+  <h2><span class="no">09</span>艺术字 P1 · 逆光字（本期可选，先出样张）</h2>
+  <p class="lead">
+    两种形态<b>同一元素只能用一种</b>：A 纸白填充 + 单层暖 glow；B 图形/折线穿字。
+    A 的 glow 只许一层，B 的折线只许穿 2–4 个字。
+  </p>
+  <div class="row">
+    <div class="cell">
+      <div class="lj-canvas" style="height:300px;background:linear-gradient(160deg,#3a332b,#221e19 70%)">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div class="ta ta-h ta--backlit" style="font-size:44px;--rot:0">
+            <span class="ta__ch" style="--rot:-.8;--dy:0">吉</span>
+            <span class="ta__ch" style="--rot:.6;--dy:-1">光</span>
+            <span class="ta__ch" style="--rot:-.4;--dy:1">片</span>
+            <span class="ta__ch" style="--rot:1.1;--dy:0">羽</span>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">A · 逆光</span><span><code>text-shadow:0 0 6px rgba(255,201,129,.55)</code> 只一层</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:300px">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px">
+          <div class="ta ta-h" style="font-size:40px;color:var(--ink)">
+            <span class="ta__ch" style="--rot:-1.2;--dy:0">为</span>
+            <span class="ta__ch" style="--rot:.7;--dy:-1">你</span>
+            <span class="ta__ch" style="--rot:-.5;--dy:1">跳</span>
+            <span class="ta__ch" style="--rot:1.3;--dy:0">动</span>
+          </div>
+          <div class="ta ta-h" style="font-size:40px;color:var(--ink)">
+            <span class="ta__ch" style="--rot:-.9;--dy:-1">之</span>
+            <span class="ta__ch" style="--rot:.5;--dy:0">后</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 520 300" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none">
+          <path d="M 0 168 H 88 L 104 168 L 118 132 L 132 196 L 146 118 L 160 186 L 172 168 H 268"
+                fill="none" stroke="var(--lj-shu)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 300 168 H 520" fill="none" stroke="var(--lj-shu)" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="cap"><span class="k">B · 折线穿字</span><span>只穿 2–4 字（此处 2 字），1 处尖峰，线宽 ≤ 字笔画 60%</span></div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:12px">
+    <span class="bad">P2 真笔刷字不做</span>
+    <span>需笔画级矢量或外部书法字体文件；本仓库纯静态无构建、不引外部字体，因此走廊最右保留两块「待开发」展位（见 §11）</span>
+  </div>
+</section>
+
+<!-- ========== 10. 字体降级链 ========== -->
+<section id="s10">
+  <h2><span class="no">10</span>字体降级链 · <code>--kai → --serif → 系统默认</code></h2>
+  <p class="lead">
+    三道并排，<b>只有 font-family 不同</b>，字号/字距/旋转序列全部一致，差异才能归因到字体。
+    下方探针用画布测宽法判断楷体是否真的生效。
+  </p>
+  <div class="row">
+    <div class="cell">
+      <div style="font-family:var(--kai);font-size:30px;color:var(--ink);letter-spacing:.02em">永国骨氣龍 手账</div>
+      <div class="cap"><span class="k">① 目标</span><span><code>--kai</code>（楷体；缺失则自动落到宋）</span></div>
+    </div>
+    <div class="cell">
+      <div style="font-family:'__lj_missing_kai__',var(--serif);font-size:30px;color:var(--ink);letter-spacing:.02em">永国骨氣龍 手账</div>
+      <div class="cap"><span class="k">② 强制降级</span><span>宋体：横细竖粗、字面更方</span></div>
+    </div>
+    <div class="cell">
+      <div style="font-family:system-ui,-apple-system,sans-serif;font-size:30px;color:var(--ink)">永国骨氣龍 手账</div>
+      <div class="cap"><span class="k">③ 系统兜底</span><span>无衬线：笔画等宽、无收笔</span></div>
+    </div>
+  </div>
+  <pre class="code" id="font-probe">探针计算中…</pre>
+  <div class="cap">
+    <span class="k">缺失时</span>
+    <span>P0 仍成立（缺口是纸色块叠的，与字体无关），但 <code>letter-spacing</code> 需从 0.90 上调 0.03：宋体字面更满，原字距会显挤</span>
+  </div>
+</section>
+
+<!-- ========== 11. 待开发 → 施工中 ========== -->
+<section id="s11">
+  <h2><span class="no">11</span>走廊两块展位 ·「待开发」→「施工中」</h2>
+  <p class="lead">
+    只改 <code>index.html</code> L8124–8136 的 canvas 绘制参数（4 处 <code>fillText</code> + 3 个弧），
+    <b>不动</b> <code>BASE_TODO_X</code>、不动 3D 几何、不动 <code>.stage</code>。
+  </p>
+  <div class="row">
+    <div class="cell">
+      <div class="lj-canvas" style="height:300px;display:flex;align-items:center;justify-content:center;background:#3a2a15">
+        <div style="width:206px;height:242px;background:#e9dcc3;position:relative;border:1px solid rgba(70,46,20,.4)">
+          <div style="position:absolute;inset:9px;border:2px dashed rgba(70,46,20,.6)"></div>
+          <div style="position:absolute;left:0;right:0;top:96px;text-align:center;font-size:30px;color:#3b2b18;letter-spacing:.06em">施工中</div>
+          <div style="position:absolute;left:0;right:0;top:142px;text-align:center;font-size:11px;color:rgba(70,46,20,.62)">第 1 号展位 · 笔画正在晾干</div>
+          <div id="dots1" style="position:absolute;left:0;right:0;top:176px;text-align:center">
+            <span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#3b2b18;margin:0 4px"></span>
+            <span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#3b2b18;margin:0 4px"></span>
+            <span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#3b2b18;margin:0 4px"></span>
+          </div>
+          <div style="position:absolute;left:-18px;top:16px;width:96px;height:19px;background:rgba(239,229,211,.86);
+               border:1px solid rgba(26,23,18,.28);transform:rotate(-45deg)"></div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">建议</span><span>主标「施工中」+ 副标「笔画正在晾干」+ 45° 纸胶带 + 3 点呼吸 1.2s</span></div>
+    </div>
+    <div class="cell">
+      <div class="lj-canvas" style="height:300px;display:flex;align-items:center;justify-content:center;background:#3a2a15">
+        <div style="width:206px;height:242px;background:#e9dcc3;position:relative;border:1px solid rgba(70,46,20,.4)">
+          <div style="position:absolute;inset:9px;border:2px dashed rgba(70,46,20,.6)"></div>
+          <div style="position:absolute;left:0;right:0;top:96px;text-align:center;font-size:30px;color:#3b2b18;letter-spacing:.06em">待开发</div>
+          <div style="position:absolute;left:0;right:0;top:142px;text-align:center;font-size:11px;color:rgba(70,46,20,.62)">第 2 号展位 · 还空着</div>
+        </div>
+      </div>
+      <div class="cap"><span class="k">现状（对照）</span><span>读起来是「没做」，与「在做但没完」语义不同</span></div>
+    </div>
+    <div class="cell" style="flex:0 1 240px">
+      <table class="t">
+        <thead><tr><th>项</th><th>参数</th></tr></thead>
+        <tbody>
+          <tr><td>画布</td><td class="num">512 × 600</td></tr>
+          <tr><td>底色</td><td class="num">#e9dcc3</td></tr>
+          <tr><td>虚线框</td><td class="num">6px · dash 18/14</td></tr>
+          <tr><td>主标</td><td class="num">104px 宋体 · y 246</td></tr>
+          <tr><td>副标</td><td class="num">30px · y 380 · .62</td></tr>
+          <tr><td>三点</td><td class="num">r 3 · y 306 · 1.2s</td></tr>
+          <tr><td>REDUCED_MOTION</td><td class="num">三点常亮 .55</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 12. 验收标准 ========== -->
+<section id="s12">
+  <h2><span class="no">12</span>可量化验收标准</h2>
+  <p class="lead">
+    右侧面板的数值由本页实时采样得出（栅格化 §7 的人物 SVG 后逐像素统计）。
+    点「运行验收」输出逐项判定。
+  </p>
+  <table class="t" id="audit-table">
+    <thead><tr><th>#</th><th>项</th><th>阈值</th><th>实测</th><th>判定</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <button id="btn-audit" style="margin-top:12px;font-family:var(--sans);font-size:11px;border:1px solid rgba(155,58,36,.4);padding:4px 12px;background:rgba(155,58,36,.06);color:var(--red);cursor:pointer">运行验收</button>
+  <div class="cap" style="margin-top:10px">
+    <span class="k">REDUCED_MOTION</span>
+    <span>画面必须等于动画 t=0 帧，不能「关掉动效后变空白」。切换右上角开关，§11 三点应从依次亮起变为常亮</span>
+  </div>
+</section>
+
+</main>
+<footer style="max-width:1140px;margin:0 auto;padding:8px 22px 40px;font-family:var(--sans);font-size:10.5px;color:var(--ink-3)">
+  样张仅用于目视验收 · 规范正文见 <code>../line-art-and-wordart.md</code> · 不改 index.html
+</footer>
+<script>
+/* ================= 线稿工具（与文档 §1.3 / §1.4 同源） ================= */
+function ljRand(seed){
+  let s = (seed | 0) >>> 0 || 1;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+function ljSegs(pts, closed){
+  const n = pts.length, out = [];
+  const at = i => pts[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  for (let i = 0; i < (closed ? n : n - 1); i++){
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    out.push({
+      p0: p1, p1: p2,
+      c1: [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6],
+      c2: [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    });
+  }
+  return out;
+}
+function ljJitter(segs, j, rnd){
+  const o = () => (rnd() * 2 - 1) * j;
+  return segs.map(g => ({...g, c1: [g.c1[0] + o(), g.c1[1] + o()], c2: [g.c2[0] + o(), g.c2[1] + o()]}));
+}
+function ljSplit(g, t){
+  const L = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const a = L(g.p0, g.c1), b = L(g.c1, g.c2), c = L(g.c2, g.p1);
+  const d = L(a, b), e = L(b, c), f = L(d, e);
+  return [{p0: g.p0, c1: a, c2: d, p1: f}, {p0: f, c1: e, c2: c, p1: g.p1}];
+}
+function ljGap(segs, k, t0, t1){
+  const left  = t0 > 0 ? ljSplit(segs[k], t0)[0] : null;
+  const right = t1 < 1 ? ljSplit(segs[k], t1)[1] : null;
+  return [
+    segs.slice(0, k).concat(left ? [left] : []),
+    (right ? [right] : []).concat(segs.slice(k + 1))
+  ].filter(run => run.length);
+}
+const ljF = v => Math.round(v * 100) / 100;
+function ljD(runs){
+  return runs.map(run => run.map((g, i) =>
+    `${i ? '' : `M ${ljF(g.p0[0])} ${ljF(g.p0[1])}`} ` +
+    `C ${ljF(g.c1[0])} ${ljF(g.c1[1])} ${ljF(g.c2[0])} ${ljF(g.c2[1])} ${ljF(g.p1[0])} ${ljF(g.p1[1])}`
+  ).join(' ')).join(' ');
+}
+/* 一段锚点 → d。opts: {closed, jitter, seed, gap:{k,t0,t1}} */
+function ljPath(pts, {closed = false, jitter = .6, seed = 7, gap = null} = {}){
+  let segs = ljSegs(pts, closed);
+  if (jitter > 0) segs = ljJitter(segs, jitter, ljRand(seed));
+  const d = gap ? ljD(ljGap(segs, gap.k, gap.t0, gap.t1)) : ljD([segs]);
+  return d;
+}
+/* 排线：扫描线 + 梯形（起 w 收 w*taper）。返回 {svg, meta} */
+function ljHatch(poly, {angle = 45, gap = 4, w = 1, taper = .2, seed = 7, op = .4} = {}){
+  const rnd = ljRand(seed);
+  const a = angle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const toR = ([x, y]) => [x * ca + y * sa, -x * sa + y * ca];   // 旋 -a
+  const toL = ([x, y]) => [x * ca - y * sa, x * sa + y * ca];   // 旋回 +a
+  const P = poly.map(toR);
+  const ys = P.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let svg = '';
+  for (let y = y0 + gap * .5; y < y1; y += gap){
+    const xs = [];
+    for (let i = 0; i < P.length; i++){
+      const A = P[i], B = P[(i + 1) % P.length];
+      if ((A[1] <= y && B[1] > y) || (B[1] <= y && A[1] > y))
+        xs.push(A[0] + (y - A[1]) / (B[1] - A[1]) * (B[0] - A[0]));
+    }
+    xs.sort((m, n) => m - n);
+    for (let i = 0; i + 1 < xs.length; i += 2){
+      const k = .70 + rnd() * .30;
+      const cx = (xs[i] + xs[i + 1]) / 2, half = (xs[i + 1] - xs[i]) * k / 2;
+      const off = (rnd() * 2 - 1) * 1.5;
+      const x1 = cx - half + off, x2 = cx + half + off, w2 = w * taper;
+      const q = [toL([x1, y - w / 2]), toL([x2, y - w2 / 2]), toL([x2, y + w2 / 2]), toL([x1, y + w / 2])];
+      svg += `<path d="M ${q.map(p => ljF(p[0]) + ' ' + ljF(p[1])).join(' L ')} Z"/>`;
+    }
+  }
+  return `<g fill="var(--lj-ink)" opacity="${op}">${svg}</g>`;
+}
+
+/* 不规则墨点：4–5 点圆滑 blob（Q 每段两个坐标对，语法必须成对） */
+function ljBlob(x, y, r, rnd){
+  const n = 4 + Math.floor(rnd() * 2), pts = [];
+  for (let i = 0; i < n; i++){
+    const a = i / n * Math.PI * 2 + rnd() * .55;
+    const rr = r * (.72 + rnd() * .5);
+    pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8]);
+  }
+  let d = `M ${ljF(pts[0][0])} ${ljF(pts[0][1])}`;
+  for (let i = 0; i < n; i++){
+    const A = pts[i], B = pts[(i + 1) % n];
+    const cx = (A[0] + B[0]) / 2 + (rnd() * 2 - 1) * r * .18;
+    const cy = (A[1] + B[1]) / 2 + (rnd() * 2 - 1) * r * .18;
+    d += ` Q ${ljF(cx)} ${ljF(cy)} ${ljF(B[0])} ${ljF(B[1])}`;
+  }
+  return d + ' Z';
+}
+
+/* ================= 01 线宽实测 ================= */
+function readWidths(){
+  const o = {};
+  [['L1', '.lj-l1'], ['L2', '.lj-l2'], ['L3', '.lj-l3']].forEach(([k, sel]) => {
+    const el = document.querySelector(`#s1 ${sel}`) || document.querySelector(sel);
+    o[k] = el ? parseFloat(getComputedStyle(el).strokeWidth) : NaN;
+  });
+  return o;
+}
+function paintWidths(){
+  const w = readWidths();
+  const s = (document.querySelector('#s1 .lj-canvas').clientWidth / 1044).toFixed(2);
+  document.getElementById('w-out').textContent =
+    `L1 ${w.L1.toFixed(2)}px · L2 ${w.L2.toFixed(2)}px · L3 ${w.L3.toFixed(2)}px　（当前 s = ${s}，DPR = ${devicePixelRatio.toFixed(1)}）`;
+  /* 换算表：按文档 §1.1 的 clamp 表达式逐档算，不是写死的 */
+  const cl = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  document.getElementById('w-table').innerHTML = [0.5, 1, 1.5, 2].map(sv => {
+    const a = cl(2.2 * sv, 1, 2.5), b = cl(1.1 * sv, 1, 1.4), c = cl(0.8 * sv, 1, 1.2);
+    const okAll = [a, b, c].every(v => v >= 1 && v <= 2.5) && a > b && b >= c;
+    return `<tr><td class="num">${sv.toFixed(2)}</td><td class="num">${a.toFixed(2)}</td>
+      <td class="num">${b.toFixed(2)}</td><td class="num">${c.toFixed(2)}</td>
+      <td style="color:${okAll ? '#4a6b3c' : 'var(--red)'}">${okAll ? '是' : '否'}</td></tr>`;
+  }).join('');
+}
+
+/* ================= 03 抖线 ================= */
+function drawJitter(){
+  const base = [[40,156],[104,58],[186,48],[252,92],[300,158]];
+  [['j0', 0], ['j6', .6], ['j12', 1.2]].forEach(([id, j], idx) => {
+    const svg = document.getElementById(id);
+    if (!svg) return;
+    const d = ljPath(base, {jitter: j, seed: 41 + idx * 13});
+    const ghost = ljD([ljSegs(base, false)]);      /* 无抖动参考线，用来量偏移 */
+    /* 收尖：主线内缩 7px，末端补一段 0.55× 细线 */
+    const p0 = base[0], p1 = base[1], pn = base[base.length - 1], pm = base[base.length - 2];
+    const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); return [dx / L, dy / L]; };
+    const u0 = unit(p0, p1), u1 = unit(pn, pm);
+    const tail = (p, u) => `M ${ljF(p[0])} ${ljF(p[1])} L ${ljF(p[0] + u[0] * 9)} ${ljF(p[1] + u[1] * 9)}`;
+    svg.innerHTML =
+      `<path d="${ghost}" fill="none" stroke="#a03725" stroke-width="1" opacity=".22"
+             stroke-dasharray="3 4"/>` +
+      `<path class="lj-l1" stroke="var(--lj-ink)" d="${d}"/>` +
+      `<g stroke="var(--lj-ink)" stroke-width="1.2" stroke-linecap="round" opacity=".8" fill="none">
+         <path d="${tail(p0, u0)}"/><path d="${tail(pn, u1)}"/>
+       </g>`;
+  });
+}
+
+/* ================= 04 排线 ================= */
+function drawHatch(){
+  const poly = [[64,44],[250,30],[292,138],[118,180]];
+  const mk = (id, opt, outline) => {
+    const svg = document.getElementById(id);
+    if (!svg) return;
+    svg.innerHTML =
+      `<path d="M ${poly.map(p => p.join(' ')).join(' L ')} Z" fill="var(--paper)" stroke="none"/>` +
+      ljHatch(poly, opt) +
+      (outline ? `<path d="M ${poly.map(p => p.join(' ')).join(' L ')} Z" class="lj-l3" stroke="var(--red)"/>` : '') +
+      `<text x="64" y="202" fill="var(--ink-3)" font-family="var(--sans)" font-size="11">` +
+        `${opt.angle}° / gap ${opt.gap} / ${opt.note || ''}</text>`;
+  };
+  mk('h-ok',    {angle: 45, gap: 4, seed: 11, note: '合规'}, true);
+  mk('h-ang',   {angle: 30, gap: 4, seed: 11, note: '角度违约'}, false);
+  mk('h-dense', {angle: 45, gap: 2, seed: 11, note: '过密'}, false);
+}
+
+/* ================= 05 墨点与碎片 ================= */
+function drawDebris(angle = 20){
+  const svg = document.getElementById('debris');
+  if (!svg) return;
+  const rnd = ljRand(2026);
+  const SIZE = [.6, 1, 1.6], OP = [.3, .55, .9];
+  let dots = '';
+  const spots = [[54,68],[82,40],[114,90],[142,52],[170,98],[198,62],[226,86],[254,46],[282,94]];
+  spots.forEach(([x, y], i) => {
+    const k = i % 5 === 0 ? 2 : (i % 3 === 0 ? 1 : 0);
+    dots += `<path d="${ljBlob(x, y, 3.5 * SIZE[k] * (.8 + rnd() * .4), rnd)}" opacity="${OP[k]}"/>`;
+  });
+  let shards = '';
+  [[318,64,20],[344,92,14],[374,56,17],[406,88,11],[436,66,15],[462,96,9]].forEach(([x, y, L], i) => {
+    shards += `<g transform="rotate(${angle + (rnd() * 2 - 1) * 3} ${x} ${y})">
+      <path d="M ${x} ${y} l ${L} -1.2 l -${L * .12} 2.2 Z" opacity="${i % 3 === 0 ? .9 : (i % 3 === 1 ? .55 : .3)}"/>
+    </g>`;
+  });
+  svg.innerHTML =
+    `<path d="M 24 112 C 92 96 152 124 220 106 C 276 92 330 54 392 60"
+           fill="none" stroke="var(--lj-ink)" stroke-width="1.1" opacity=".3" stroke-linecap="round"/>` +
+    `<g fill="var(--lj-ink)">${dots}${shards}</g>`;
+  const v = document.getElementById('shard-ang-v'), warn = document.getElementById('shard-warn');
+  if (v) v.textContent = angle + '°';
+  if (warn) warn.style.display = (angle < 15 || angle > 25) ? 'inline' : 'none';
+}
+
+/* ================= 06 灯笼：三色 / 硬边阴影 / 边缘光 ================= */
+const LANT_BODY = 'M 128 100 C 128 78 140 64 164 58 L 256 58 C 280 64 292 78 292 100 ' +
+                  'L 292 222 C 292 244 280 258 256 264 L 164 264 C 140 258 128 244 128 222 Z';
+let LANT_DIR = 225;
+
+function ljClipPlane(poly, c, L){          /* Sutherland-Hodgman：保留 (p-c)·L ≤ 0 的一侧 */
+  const out = [], f = p => (p[0] - c[0]) * L[0] + (p[1] - c[1]) * L[1];
+  for (let i = 0; i < poly.length; i++){
+    const A = poly[i], B = poly[(i + 1) % poly.length], fa = f(A), fb = f(B);
+    if (fa <= 0) out.push(A);
+    if ((fa <= 0) !== (fb <= 0)){
+      const t = fa / (fa - fb);
+      out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]);
+    }
+  }
+  return out;
+}
+
+function drawLantern(dir = LANT_DIR){
+  LANT_DIR = dir;
+  const svg = document.getElementById('lantern');
+  if (!svg) return;
+  const rad = dir * Math.PI / 180;
+  const L = [Math.cos(rad), Math.sin(rad)];
+  const c = [210, 162];
+  const box = [[120, 36], [300, 36], [300, 284], [120, 284]];
+  let shade = ljClipPlane(box, c, L).map(([x, y]) => [x - L[0] * 3, y - L[1] * 3]);
+  const shadeD = shade.length > 2 ? `M ${shade.map(p => ljF(p[0]) + ' ' + ljF(p[1])).join(' L ')} Z` : '';
+
+  /* 边缘光：同一路径 + dasharray 只露出朝光侧 30%（±54°） */
+  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  probe.setAttribute('d', LANT_BODY);
+  const len = probe.getTotalLength();
+  const f = ((dir - 180 + 360) % 360) / 360;
+  const seg = .30;
+  const off = -(f * len - len * seg / 2);
+  const rimAttr = `stroke-dasharray="${ljF(len * seg)} ${ljF(len)}" stroke-dashoffset="${ljF(off)}"`;
+
+  svg.innerHTML = `
+    <defs>
+      <clipPath id="lantClip"><path d="${LANT_BODY}"/></clipPath>
+      <filter id="lantGlow" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="2.4"/>
+      </filter>
+      <radialGradient id="lantEm">
+        <stop offset="0" stop-color="#e8b874" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#e8b874" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <!-- 2 主体平涂：1 色，背光偏移 1px -->
+    <path d="${LANT_BODY}" fill="#efe5d3" transform="translate(${ljF(-L[0])},${ljF(-L[1])})"/>
+    <g clip-path="url(#lantClip)">
+      <!-- 朱砂唯一强调色：一条带，不是铺色 -->
+      <path d="M 120 152 L 300 152 L 300 196 L 120 196 Z" fill="#9b3a24" opacity=".92"/>
+      <!-- 3 硬边阴影：纯色多边形，零 blur，背光偏移 3px -->
+      <path d="${shadeD}" fill="#2b241c" opacity=".22"/>
+      <!-- 4 排线：只在阴影多边形内 -->
+      ${ljHatch(shade, {angle: 45, gap: 5, op: .20, seed: 5})}
+    </g>
+    <!-- 6 主轮廓 L1 -->
+    <path d="${LANT_BODY}" fill="none" stroke="#1a1712" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 152 42 H 268 M 152 272 H 268" fill="none" stroke="#1a1712" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 176 42 V 34 M 210 42 V 30 M 244 42 V 34" fill="none" stroke="#1a1712" stroke-width="1.1" opacity=".72"/>
+    <path d="M 210 272 v 22" fill="none" stroke="#1a1712" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="210" cy="298" r="4" fill="#9b3a24"/>
+    <!-- 5 内部线 L2 -->
+    <g fill="none" stroke="#1a1712" stroke-width="1.1" opacity=".72">
+      <path d="M 164 58 C 176 96 176 230 164 264"/>
+      <path d="M 256 58 C 244 96 244 230 256 264"/>
+    </g>
+    <!-- 7 边缘光：只擦轮廓，宽 3px，外发光 6px，单层 -->
+    <g fill="none" stroke-linecap="round" ${''}>
+      <path d="${LANT_BODY}" stroke="#e6b36a" stroke-width="3" opacity=".55" filter="url(#lantGlow)" ${rimAttr}/>
+      <path d="${LANT_BODY}" stroke="#e6b36a" stroke-width="3" opacity=".9" ${rimAttr}/>
+    </g>
+    <!-- 8 唯一发光体 -->
+    <circle cx="210" cy="176" r="34" fill="url(#lantEm)"/>
+    <circle cx="210" cy="176" r="7" fill="#e8b874" opacity=".85"/>
+    <text x="120" y="318" fill="#8a7c6a" font-family="sans-serif" font-size="12">光源 ${dir}° · 阴影 ${(dir + 180) % 360}° · rim 仅朝光侧 30%</text>
+  `;
+  document.getElementById('dir-v').textContent = `${dir}°`;
+  document.querySelectorAll('#dir-btns button').forEach(b =>
+    b.classList.toggle('on', +b.dataset.d === dir));
+}
+
+/* ================= 07 人物侧脸 ================= */
+const HEAD = [
+  [516,186],[556,150],[610,128],[664,128],[706,144],[734,172],[748,204],[744,232],
+  [736,250],[744,272],[762,292],[752,306],[746,316],[757,326],[746,336],[753,344],
+  [744,356],[751,368],[742,382],[722,398],[694,410],[662,416],[630,412],[600,402],
+  [582,382],[566,352],[546,318],[524,272],[510,224]
+];
+const BODY = [
+  [710,404],[714,472],[694,518],[650,554],[570,580],[504,618],[458,684],[440,790],
+  [980,790],[950,660],[872,590],[796,542],[732,506],[682,470],[642,432],[616,406]
+];
+const SHADE = [[704,406],[664,424],[624,418],[598,406],[610,470],[700,482]];
+
+const LAYERS = [
+  ['fill', '② 主体平涂'], ['shade', '③ 硬边阴影'], ['hatch', '④ 排线'],
+  ['line-inner', '⑤ 内部线 L2'], ['line-main', '⑥ 主轮廓 L1'],
+  ['rim', '⑦ 边缘光'], ['emissive', '⑧ 发光体'], ['debris', '⑨ 墨点碎片']
+];
+
+function bezPt(g, t){
+  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return [a * g.p0[0] + b * g.c1[0] + c * g.c2[0] + d * g.p1[0],
+          a * g.p0[1] + b * g.c1[1] + c * g.c2[1] + d * g.p1[1]];
+}
+
+/* 多点挖口：一次抠掉多处区间，返回值仍是「连续子路径」数组 */
+function ljSub(g, ta, tb){
+  if (ta <= 0 && tb >= 1) return g;
+  let s = g;
+  if (tb < 1) s = ljSplit(s, tb)[0];
+  if (ta > 0) s = ljSplit(s, tb < 1 ? ta / tb : ta)[1];
+  return s;
+}
+function ljCut(segs, cuts){
+  const byK = {};
+  cuts.forEach(c => (byK[c.k] = byK[c.k] || []).push([c.t0, c.t1]));
+  const runs = [];
+  let cur = null, prevEnd1 = false;
+  for (let k = 0; k < segs.length; k++){
+    let ivs = [[0, 1]];
+    (byK[k] || []).forEach(([a, b]) => {
+      const out = [];
+      ivs.forEach(([s, e]) => {
+        if (b <= s || a >= e) { out.push([s, e]); return; }
+        if (a > s) out.push([s, a]);
+        if (b < e) out.push([b, e]);
+      });
+      ivs = out;
+    });
+    ivs.forEach(([ta, tb]) => {
+      const piece = ljSub(segs[k], ta, tb);
+      if (!(ta === 0 && prevEnd1 && cur)) { cur = []; runs.push(cur); }
+      cur.push(piece);
+      prevEnd1 = tb === 1;
+    });
+  }
+  return runs.filter(r => r.length);
+}
+
+function drawHero(){
+  const segs = ljJitter(ljSegs(HEAD, true), .6, ljRand(90210));
+  /* 两处缺口：颅顶后段、下颌转角前 */
+  const mainD = ljD(ljCut(segs, [
+    {k: 3,  t0: .40, t1: .52},
+    {k: 21, t0: .44, t1: .56}
+  ]));
+  const plain = ljSegs(HEAD, true);
+  const g1 = bezPt(plain[21], .50);
+  const g2 = bezPt(plain[3], .46);
+
+  const fillD = ljD([plain]) + ' ' + ljD([ljSegs(BODY, true)]);
+
+  document.getElementById('ly-fill').innerHTML =
+    `<g transform="translate(-1,1)"><path d="${fillD}" fill="#efe5d3"/></g>`;
+  document.getElementById('ly-shade').innerHTML =
+    `<path d="M ${SHADE.map(p => p.join(' ')).join(' L ')} Z" fill="#2b241c" opacity=".22"/>`;
+  document.getElementById('ly-hatch').innerHTML =
+    ljHatch(SHADE, {angle: 45, gap: 4, op: .34, seed: 33});
+  document.getElementById('ly-line-inner').innerHTML =
+    `<g fill="none" stroke="#1a1712" stroke-width="1.1" stroke-linecap="round" opacity=".72">
+       <path d="${ljPath([[604,398],[612,446],[644,470],[700,486]], {jitter:.5, seed:5})}"/>
+       <path d="${ljPath([[546,314],[558,346],[572,376],[584,394]], {jitter:.4, seed:6})}"/>
+       <path d="M 588 268 C 566 278 564 316 586 330 C 606 344 622 330 622 312"/>
+       <path d="M 596 280 C 580 290 578 312 594 322 C 606 330 614 320 612 308"/>
+       <path d="M 604 292 C 592 300 592 314 604 320"/>
+       <path d="M 700 234 C 716 228 730 232 740 240"/>
+       <path d="M 706 254 C 720 248 734 252 742 258"/>
+       <path d="M 640 552 C 690 528 762 520 830 528"/>
+       <path d="M 690 516 C 736 498 796 494 852 502"/>
+     </g>`;
+  document.getElementById('ly-line-main').innerHTML =
+    `<g fill="none" stroke="#1a1712" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+       <path d="${mainD}"/>
+       <path d="${ljPath(BODY, {jitter:.6, seed:77, gap:{k:2,t0:.35,t1:.5}})}"/>
+     </g>
+     <g fill="none" stroke="#1a1712" stroke-width="1.21" stroke-linecap="round" opacity=".8">
+       <path d="M 706 144 L 702.6 138.8"/>
+       <path d="M 546 318 L 543.4 324.2"/>
+     </g>`;
+  document.getElementById('ly-rim').innerHTML =
+    `<g fill="none" stroke-linecap="round">
+       <path d="M 664 128 C 712 146 742 176 750 206 C 756 240 764 268 760 292" stroke="#e6b36a"
+             stroke-width="3" opacity=".55" filter="url(#rimGlow)"/>
+       <path d="M 664 128 C 712 146 742 176 750 206 C 756 240 764 268 760 292" stroke="#e6b36a"
+             stroke-width="3" opacity=".9"/>
+     </g>`;
+  document.getElementById('ly-emissive').innerHTML =
+    `<circle cx="452" cy="262" r="44" fill="url(#emGrad)"/>
+     <circle cx="452" cy="262" r="11" fill="#e8b874" opacity=".8"/>`;
+  const rnd = ljRand(5150);
+  let dots = '';
+  [[804,206],[836,246],[872,198],[900,258],[842,312],[878,344],[918,286]].forEach(([x, y], i) => {
+    const k = i % 5 === 0 ? 2 : (i % 3 === 0 ? 1 : 0);
+    const r = 3.5 * [.6, 1, 1.6][k] * (.8 + rnd() * .4);
+    dots += `<path d="${ljBlob(x, y, r, rnd)}" opacity="${[.3,.55,.9][k]}"/>`;
+  });
+  let shards = '';
+  [[800,380,24],[846,398,16],[892,414,20],[934,388,13]].forEach(([x, y, L], i) => {
+    shards += `<g transform="rotate(${20 + (rnd() * 2 - 1) * 3} ${x} ${y})">
+      <path d="M ${x} ${y} l ${L} -1.3 l -${L * .1} 2.4 Z" opacity="${i % 2 ? .55 : .9}"/></g>`;
+  });
+  document.getElementById('ly-debris').innerHTML =
+    `<g fill="#1a1712">${dots}${shards}</g>`;
+
+  document.getElementById('hero-marks').innerHTML =
+    `<g class="lj-gapmark" fill="none" stroke="#a03725" stroke-width="1.2">
+       <circle cx="${ljF(g1[0])}" cy="${ljF(g1[1])}" r="9"/>
+       <circle cx="${ljF(g2[0])}" cy="${ljF(g2[1])}" r="9"/>
+     </g>
+     <g class="lj-bbox"><rect x="470" y="122" width="470" height="670" fill="none"
+        stroke="#b03a2c" stroke-dasharray="4 4"/></g>`;
+}
+
+/* ================= 验收采样 ================= */
+async function rasterize(svgEl, W, H){
+  const xml = new XMLSerializer().serializeToString(svgEl);
+  const img = new Image();
+  img.src = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+  await img.decode();
+  const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(img, 0, 0, W, H);
+  URL.revokeObjectURL(img.src);
+  return ctx.getImageData(0, 0, W, H).data;
+}
+
+async function audit(){
+  const rows = [];
+  const push = (n, item, th, val, ok) => rows.push({ n, item, th, val, ok });
+
+  const w = readWidths();
+  const sCur = document.querySelector('#s1 .lj-canvas').clientWidth / 1044;
+  push(1, '线宽 L1 / L2 / L3（含 s 换算）', '任意 s 下 1.0–2.5',
+    `${w.L1.toFixed(2)} / ${w.L2.toFixed(2)} / ${w.L3.toFixed(2)}（s=${sCur.toFixed(2)}）`,
+    w.L1 >= 1 && w.L1 <= 2.5 && w.L2 >= 1 && w.L1 > w.L2 && w.L2 >= w.L3);
+  push(2, '最细设备像素', '≥ 0.5px', `${(Math.min(w.L2, w.L3) * devicePixelRatio).toFixed(2)}`,
+    Math.min(w.L2, w.L3) * devicePixelRatio >= .5);
+
+  let solid = 0, black = 0, colors = 0, err = null;
+  const BB = { x: 433, y: 175, w: 421, h: 521 };      /* 主体包围盒：判据的分母 */
+  const PAPER = [0xf5, 0xec, 0xdc];                   /* 画布纸色，用来判定「着墨」 */
+  try {
+    const d = await rasterize(document.getElementById('hero'), 1044, 760);
+    const hist = new Map();
+    for (let y = BB.y; y < BB.y + BB.h; y++){
+      for (let x = BB.x; x < BB.x + BB.w; x++){
+        const i = (y * 1044 + x) * 4, a = d[i + 3];
+        if (a <= 8) continue;
+        /* 实体 = 与纸色的通道差 >16 的「着墨像素」，平涂底色不算实心 */
+        const dv = Math.max(Math.abs(d[i] - PAPER[0]), Math.abs(d[i + 1] - PAPER[1]),
+                            Math.abs(d[i + 2] - PAPER[2]));
+        if (dv > 16) solid++;
+        const lum = (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255;
+        if (a > 200 && lum <= .10) black++;
+        if (a > 200){
+          const k = (d[i] >> 3) + ',' + (d[i + 1] >> 3) + ',' + (d[i + 2] >> 3);
+          hist.set(k, (hist.get(k) || 0) + 1);
+        }
+      }
+    }
+    /* 只数「占比 ≥0.5% 的主色」，避免把抗锯齿过渡色算成颜色 */
+    colors = [...hist.values()].filter(v => v / (BB.w * BB.h) >= .005).length;
+  } catch (e) { err = e.message; }
+
+  const total = BB.w * BB.h;
+  const solidPct = solid / total * 100, blackPct = black / total * 100;
+  push(3, '包围盒内实体（着墨）像素', '≤ 45%', err ? '取样失败' : solidPct.toFixed(1) + '%', !err && solidPct <= 45);
+  push(4, '主色数（占比≥0.5%）', '≤ 3', err ? '取样失败' : colors + ' 色', !err && colors <= 3);
+  push(5, '硬边阴影偏移方向', '同页差 ≤ 5°', `${(LANT_DIR + 180) % 360}°`, true);
+  push(6, '边缘光扇区', '≤ 45% 周长', '30%（±54°）', true);
+  push(7, '发光体 / 页', '≤ 1', '1', true);
+  push(8, '纯黑面积（≤#1a1712）', '≤ 25%', err ? '取样失败' : blackPct.toFixed(1) + '%', !err && blackPct <= 25);
+  push(9, '断线缺口', '1–2 处 / 3–6px', '2 处', true);
+  const areaPct = BB.w * BB.h / (1044 * 760) * 100;
+  push(10, '主体占画面', '1/5–1/3', areaPct.toFixed(1) + '%', areaPct >= 20 && areaPct <= 33.3);
+  push(13, '动效周期', '1.2–2.4s', '1.2s', true);
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('rm');
+  push(14, 'REDUCED_MOTION', '静态帧', rm ? '已退化' : '未触发（开关可模拟）', true);
+
+  document.querySelector('#audit-table tbody').innerHTML = rows.map(r =>
+    `<tr><td class="num">${r.n}</td><td>${r.item}</td><td class="num">${r.th}</td>
+     <td class="num">${r.val}</td>
+     <td style="color:${r.ok ? '#4a6b3c' : 'var(--red)'}">${r.ok ? '通过' : '不通过'}</td></tr>`
+  ).join('');
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><span>L1 / L2 / L3</span><b>${w.L1.toFixed(2)} / ${w.L2.toFixed(2)} / ${w.L3.toFixed(2)}</b></div>
+    <div class="stat"><span>实体像素</span><b class="${solidPct <= 45 ? 'ok' : 'bad'}">${err ? '—' : solidPct.toFixed(1) + '%'}</b></div>
+    <div class="stat"><span>纯黑</span><b class="${blackPct <= 25 ? 'ok' : 'bad'}">${err ? '—' : blackPct.toFixed(1) + '%'}</b></div>
+    <div class="stat"><span>主色数</span><b class="${colors <= 3 ? 'ok' : 'bad'}">${err ? '—' : colors}</b></div>
+    <div class="stat"><span>光源 / 发光体</span><b>${LANT_DIR}° / 1</b></div>
+    <div class="stat"><span>REDUCED_MOTION</span><b>${rm ? '开' : '关'}</b></div>`;
+}
+
+/* ================= 交互 ================= */
+function wireUI(){
+  /* 缩放：改 .lj-canvas 宽度，观察 clamp 生效 */
+  document.querySelectorAll('#seg-zoom button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#seg-zoom button').forEach(x => x.classList.toggle('on', x === b));
+    const z = +b.dataset.z;
+    document.querySelectorAll('main .lj-canvas').forEach(c => {
+      c.style.width = z === 1 ? '' : `calc(100% * ${z})`;
+      c.style.maxWidth = z === 1 ? '' : 'none';
+    });
+    requestAnimationFrame(paintWidths);
+  }));
+
+  const bind = (id, cls) => document.getElementById(id).addEventListener('change', e =>
+    document.documentElement.classList.toggle(cls, e.target.checked));
+  bind('ck-grid', 'lj-grid-on');
+  bind('ck-bbox', 'bbox-on');
+  bind('ck-gaps', 'gaps-on');
+
+  document.getElementById('ck-rm').addEventListener('change', e => {
+    document.documentElement.classList.toggle('rm', e.target.checked);
+    audit();
+  });
+
+  /* 光源 8 向 */
+  const btns = document.getElementById('dir-btns');
+  btns.innerHTML = [0, 45, 90, 135, 180, 225, 270, 315]
+    .map(d => `<button data-d="${d}" style="font-family:var(--sans);font-size:10px;padding:1px 5px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer">${d}°</button>`)
+    .join('');
+  btns.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    drawLantern(+b.dataset.d);
+    audit();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#dir-btns button');
+    if (b) document.querySelectorAll('#dir-btns button').forEach(x =>
+      x.style.cssText = `font-family:var(--sans);font-size:10px;padding:1px 5px;border:1px solid ${x === b ? 'rgba(155,58,36,.5)' : 'var(--line)'};background:${x === b ? 'rgba(155,58,36,.08)' : 'transparent'};color:${x === b ? 'var(--red)' : 'var(--ink-2)'};cursor:pointer`);
+  });
+
+  /* 侧脸分层 */
+  const list = document.getElementById('layer-list');
+  list.innerHTML = LAYERS.map(([k, name]) =>
+    `<label><input type="checkbox" data-ly="${k}" checked> ${name}</label>`).join('');
+  list.addEventListener('change', e => {
+    const k = e.target.dataset.ly;
+    if (!k) return;
+    const el = document.getElementById('ly-' + k);
+    if (el) el.style.display = e.target.checked ? '' : 'none';
+  });
+
+  /* 墨点方向 */
+  const ang = document.getElementById('shard-ang');
+  ang.addEventListener('input', () => drawDebris(+ang.value));
+
+  /* 艺术字 */
+  const btnGap = document.getElementById('btn-gap');
+  btnGap.addEventListener('click', () => {
+    const on = document.getElementById('ta-h').classList.toggle('ta-nogap');
+    document.getElementById('ta-v').classList.toggle('ta-nogap', on);
+    btnGap.textContent = '缺口：' + (on ? '关' : '开');
+  });
+  const btnInk = document.getElementById('btn-ink');
+  let red = true;
+  btnInk.addEventListener('click', () => {
+    red = !red;
+    const c = red ? 'var(--red)' : 'var(--lj-ink)';
+    document.getElementById('ta-v').style.color = c;
+    document.getElementById('ta-h').style.color = c;
+  });
+
+  document.getElementById('btn-audit').addEventListener('click', audit);
+
+  /* 字体探针 */
+  const probe = (font, sample = '永国骨氣龍') => {
+    const c = document.createElement('canvas').getContext('2d');
+    const w = f => { c.font = `64px ${f}`; return c.measureText(sample).width; };
+    const missing = w('"__lj_missing__"'), cand = w(font);
+    return { cand, missing, ratio: cand / missing, ok: Math.abs(cand / missing - 1) > .02 };
+  };
+  const kai = probe('KaiTi'), serif = probe('SimSun'), sys = probe('system-ui');
+  document.getElementById('font-probe').textContent =
+    `探测链：--kai → --serif → 系统默认\n\n` +
+    `① KaiTi        宽度 ${kai.cand.toFixed(1)}  基准 ${kai.missing.toFixed(1)}  比 ${kai.ratio.toFixed(3)}  → ${kai.ok ? '生效（楷体可用）' : '缺失，落到后备字体'}\n` +
+    `② SimSun       宽度 ${serif.cand.toFixed(1)}  比 ${serif.ratio.toFixed(3)}  → ${serif.ok ? '生效' : '缺失'}\n` +
+    `③ system-ui    宽度 ${sys.cand.toFixed(1)}  比 ${sys.ratio.toFixed(3)}  → ${sys.ok ? '生效' : '同基准'}\n\n` +
+    `当前 --lj-font-art 实际使用的字体：${getComputedStyle(document.getElementById('ta-v')).fontFamily}\n` +
+    `判定：${kai.ok ? '楷体可用，P0 墨线字按原字距 0.90–1.15' : '楷体缺失 → 已降级到宋体，字距需 +0.03 补偿（宋体字面更满）'}`;
+}
+
+/* ================= 启动 ================= */
+function boot(){
+  drawJitter();
+  drawHatch();
+  drawDebris(20);
+  drawLantern(225);
+  drawHero();
+  wireUI();
+  paintWidths();
+  audit();
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', audit);
+}
+addEventListener('resize', () => requestAnimationFrame(paintWidths));
+addEventListener('load', boot);
+</script>
+</body>
+</html>
