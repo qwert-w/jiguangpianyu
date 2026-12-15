@@ -496,6 +496,24 @@
   .shelf-foot{
     margin-top:34px;font-size:10.5px;letter-spacing:.3em;color:rgba(233,220,196,.4);
   }
+  /* 仅 CSS 回退书架出现：回退路径没有木工桌，仍能从 DOM 打开贴纸工作台 */
+  .shelf-fallback{margin-top:26px;display:flex}
+  .shelf.gl .shelf-fallback{display:none}
+  .shelf-entry{
+    display:flex;align-items:center;gap:12px;padding:12px 16px;text-align:left;
+    background:rgba(246,237,220,.94);border:1px solid rgba(90,74,54,.4);
+    box-shadow:4px 5px 0 rgba(0,0,0,.32);color:var(--ink);
+    transition:transform .24s ease,box-shadow .24s ease;
+  }
+  .shelf-entry:hover{transform:translate(-1px,-2px);box-shadow:6px 7px 0 rgba(0,0,0,.3)}
+  .shelf-entry .seal{
+    width:26px;height:26px;flex:none;display:grid;place-items:center;transform:rotate(3deg);
+    background:var(--red);color:#f4e7d3;font-family:var(--serif);font-size:12px;
+  }
+  .shelf-entry .txt{display:flex;flex-direction:column;gap:3px}
+  .shelf-entry b{font-family:var(--serif);font-weight:400;font-size:14px;letter-spacing:.18em;color:var(--ink)}
+  .shelf-entry .txt span{font-size:9.5px;letter-spacing:.14em;color:var(--ink-3)}
+  .shelf-entry .arrow{margin-left:8px;font-family:var(--serif);font-size:14px;color:var(--red)}
 
   /* ---------- 右上角：吉光片羽（点一下回到开屏） ---------- */
   .brand-home{
@@ -1917,6 +1935,13 @@
       <div class="shelf-rows" id="shelfRows"></div>
     </div>
     <p class="shelf-foot">点一本书翻开 · 拖一本书换位置 · 悬停后点 ✎ 改名字</p>
+    <div class="shelf-fallback" id="shelfFallback">
+      <button class="shelf-entry" id="shelfWorkbenchEntry" type="button" title="打开贴纸工作台">
+        <span class="seal" aria-hidden="true">贴</span>
+        <span class="txt"><b>贴纸工作台</b><span>挑贴纸 · 叠图层 · 存成新贴纸</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
   </div>
   <!-- 长廊里的小狐狸：左右走，上跳，下坐 -->
   <div class="corridor-hud" id="corridorHud">
@@ -1962,7 +1987,7 @@
     <aside class="wb-lib" id="wbLib">
       <div class="wb-float-head"><b>贴纸库</b><button type="button" data-float-collapse="wbLib" aria-label="收起贴纸库">−</button></div>
       <div class="wb-lib-top">
-        <input id="wbSearch" type="search" placeholder="搜贴纸的名字" autocomplete="off">
+        <input id="wbSearch" type="search" placeholder="搜名字或标签" autocomplete="off">
         <div class="wb-chips" id="wbChips">
           <button data-wbfilter="all" class="on">全部</button>
           <button data-wbfilter="dyn">动态</button>
@@ -1970,6 +1995,7 @@
           <button data-wbfilter="built">内置</button>
           <button data-wbfilter="custom">自定义</button>
         </div>
+        <div class="wb-chips" id="wbFamilies" role="group" aria-label="按家族筛选"></div>
       </div>
       <div class="wb-grid" id="wbLibrary"></div>
       <div class="wb-lib-foot">
@@ -6485,12 +6511,16 @@ function buildElementRegistry() {
 }
 buildElementRegistry();
 
+function elementMatchesQuery(it, q) {
+  const s = String(q || '').trim().toLowerCase();
+  if (!s) return true;
+  return (it.name + ' ' + it.tags.join(' ')).toLowerCase().indexOf(s) >= 0;
+}
+
 function elementMatches(it) {
   if (ELEMENT_FILTER.depth !== 'all' && it.depth !== ELEMENT_FILTER.depth) return false;
   if (ELEMENT_FILTER.family !== 'all' && it.family !== ELEMENT_FILTER.family) return false;
-  const q = ELEMENT_FILTER.q.trim().toLowerCase();
-  if (!q) return true;
-  return (it.name + ' ' + it.tags.join(' ')).toLowerCase().indexOf(q) >= 0;
+  return elementMatchesQuery(it, ELEMENT_FILTER.q);
 }
 
 function elementChipsHTML() {
@@ -6593,6 +6623,7 @@ function registerCustom(rec) {
 function refreshCustomStickers(failed) {
   const panel = $('#dockPanel');
   if (panel) { panel.innerHTML = dockBodyHTML(); renderWeather(); }
+  renderWbLibrary();        /* 工具箱与贴纸工作台共用同一个自定义贴纸库 */
   if ($('#peeks')) renderPeeks();
   if (activeId && columnEl.classList.contains('open')) {
     const st = liveState(activeId);
@@ -6705,6 +6736,7 @@ async function onCustomFile(file) {
     registerCustom(rec);
     const panel = $('#dockPanel');
     if (panel) { panel.innerHTML = dockBodyHTML(); renderWeather(); }
+    renderWbLibrary();
     addSticker(activeId, CUSTOM_PREFIX + rec.id);
     toast(cut.trimmed ? '已收好：四周空白裁掉了' : '已收好自定义贴纸');
   } catch (err) {
@@ -6736,6 +6768,7 @@ async function deleteCustomSticker(id) {
   if (rec && rec.url) URL.revokeObjectURL(rec.url);
   CUSTOM_STICKERS.delete(id);
   buildElementRegistry();
+  renderWbLibrary();
 
   /* 所有存档里的实例一并移除，避免别的页还引用一张不存在的图 */
   try {
@@ -9373,7 +9406,7 @@ function shelfChanged(msg) {
    做好了存成新贴纸，直接进贴纸库。 */
 const WB = {
   canvas: null, ctx: null, over: null, octx: null,
-  color: '#3b332a', layers: [], sel: -1, undo: [], filter: 'all', q: '', raf: 0
+  color: '#3b332a', layers: [], sel: -1, undo: [], filter: 'all', family: 'all', q: '', raf: 0
 };
 const PX_FIRST = {
   'px-tea': PX_TEA[0], 'px-cat': PX_CAT_OPEN, 'px-fire': PX_FIRE[0],
@@ -9388,7 +9421,6 @@ const WB_FRAMES = {
   'px-person': [PX_PERSON, 0.62], 'px-bird': [PX_BIRD, 0.46], 'px-fish': [PX_FISH, 0.8],
   'px-river': [PX_RIVER, 1.3], 'px-sea': [PX_SEA, 1.7], 'px-dog': [PX_DOG, 0.62], 'px-fly': [PX_FLY, 0.5]
 };
-function wbIsDyn(type) { return !!WB_FRAMES[type]; }
 
 /* 存一张加工好的图 / 上传图，不要求先打开某一页 */
 async function saveCustomBlob(blob, w, h, name) {
@@ -9406,44 +9438,45 @@ async function saveCustomBlob(blob, w, h, name) {
   return rec;
 }
 
+function wbFamilyChipsHTML() {
+  return ELEMENT_FAMILIES.map(([k, label]) =>
+    `<button data-wbfamily="${k}" class="${WB.family === k ? 'on' : ''}">${label}</button>`).join('');
+}
+
 /* ---------- 贴纸库 ---------- */
-function wbItemHTML(type, name, color, extra) {
-  const def = stickerDef(type);
-  const prev = def ? stickerMarkup(type) : '';
-  const c = color || (def && def.color) || '#3b332a';
-  const nm = name || (def && def.name) || '';
-  const dyn = wbIsDyn(type);
-  return `<button class="wb-item" data-wbtype="${type}" style="color:${c}" title="放进加工台">
+/* 一律从 ELEMENT_REGISTRY 取：名称、材质、动/静、内置或自定义都不在本文件另维护 */
+function wbItemHTML(it) {
+  const dyn = !!it.motion;
+  const prev = stickerMarkup(it.id);
+  const extra = it.source === 'custom'
+    ? `<span class="del" data-wbdel="${it.customId}" title="删除">×</span>` : '';
+  return `<button class="wb-item" data-wbtype="${it.id}" style="color:${it.color || '#3b332a'}" title="放进加工台">
     <i class="tag${dyn ? ' dyn' : ''}">${dyn ? '动' : '静'}</i>
-    <span class="prev">${prev}</span><b>${esc(nm)}</b>${extra || ''}
+    <span class="prev">${prev}</span><b>${esc(it.name)}</b>${extra}
   </button>`;
 }
 
 function renderWbLibrary() {
   const el = $('#wbLibrary');
   if (!el) return;
-  const q = WB.q.trim().toLowerCase();
-  const hit = n => !q || String(n || '').toLowerCase().includes(q);
-  const f = WB.filter;
-  const built = Object.keys(STICKER_DEFS)
-    .filter(t => hit(STICKER_DEFS[t].name))
-    .filter(t => f === 'dyn' ? wbIsDyn(t) : (f === 'static' ? !wbIsDyn(t) : true));
-  const custom = [...CUSTOM_STICKERS.values()].filter(c => hit(c.name))
-    .filter(() => f === 'all' || f === 'custom' || f === 'static');
+  const mode = WB.filter;
+  const list = ELEMENT_REGISTRY.filter(it => it.kind === 'sticker')
+    .filter(it => mode === 'dyn' ? it.motion
+      : mode === 'static' ? !it.motion
+      : mode === 'built' ? it.source !== 'custom'
+      : mode === 'custom' ? it.source === 'custom'
+      : true)
+    .filter(it => WB.family === 'all' || it.family === WB.family)
+    .filter(it => elementMatchesQuery(it, WB.q));
+  if (!list.length) {
+    el.innerHTML = '<p class="wb-note">没有匹配的元素。换个词，或把筛选切回「全部」。</p>';
+    return;
+  }
+  const built = list.filter(it => it.source !== 'custom');
+  const custom = list.filter(it => it.source === 'custom');
   let html = '';
-  if (f !== 'custom') {
-    html += `<div class="wb-sub">内置贴纸 · ${built.length}</div>`;
-    html += built.length
-      ? built.map(t => wbItemHTML(t, STICKER_DEFS[t].name, STICKER_DEFS[t].color, '')).join('')
-      : '<p class="wb-note">没有名字里带这个字的贴纸。</p>';
-  }
-  if (f === 'all' || f === 'custom' || f === 'static') {
-    html += `<div class="wb-sub">自定义贴纸 · ${custom.length}</div>`;
-    html += custom.length
-      ? custom.map(c => wbItemHTML(CUSTOM_PREFIX + c.id, c.name, '#3b332a',
-          `<span class="del" data-wbdel="${c.id}" title="删除">×</span>`)).join('')
-      : '<p class="wb-note">还没有自定义贴纸，可以用下面的按钮上传。</p>';
-  }
+  if (built.length) html += `<div class="wb-sub">内置贴纸 · ${built.length}</div>` + built.map(wbItemHTML).join('');
+  if (custom.length) html += `<div class="wb-sub">自定义贴纸 · ${custom.length}</div>` + custom.map(wbItemHTML).join('');
   el.innerHTML = html;
 }
 
@@ -9891,6 +9924,9 @@ function makeFloatingDraggable(id) {
 function wbInit() {
   const wb = $('#workbench');
   if (!wb) return;
+  /* CSS 回退书架上的入口：3D 长廊下由 .shelf.gl 隐藏，不重复出现 */
+  const shelfEntry = $('#shelfWorkbenchEntry');
+  if (shelfEntry) shelfEntry.addEventListener('click', () => openWorkbench());
   makeFloatingDraggable('workbench');
   /* 贴纸库固定左侧、工具坞固定右侧，不做悬浮拖动；工作台本体仍可拖动 */
   const cv = $('#wbCanvas');
@@ -9962,6 +9998,18 @@ function wbInit() {
     if (it) wbAddSticker(it.dataset.wbtype);
   });
   $('#wbSearch').addEventListener('input', e => { WB.q = e.target.value; renderWbLibrary(); });
+  /* 家族筛选与工具箱同一份注册表字段，不另维护分类 */
+  const famWrap = $('#wbFamilies');
+  if (famWrap) {
+    famWrap.innerHTML = wbFamilyChipsHTML();
+    famWrap.addEventListener('click', e => {
+      const b = e.target.closest('[data-wbfamily]');
+      if (!b) return;
+      WB.family = b.dataset.wbfamily;
+      famWrap.querySelectorAll('[data-wbfamily]').forEach(x => x.classList.toggle('on', x === b));
+      renderWbLibrary();
+    });
+  }
   $('#wbChips').addEventListener('click', e => {
     const b = e.target.closest('[data-wbfilter]');
     if (!b) return;
